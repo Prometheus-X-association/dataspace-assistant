@@ -2,11 +2,9 @@ import {NextFunction, Request, Response} from 'express';
 import {MongoDBAtlasVectorSearch} from "@langchain/mongodb";
 import {HumanMessage, SystemMessage} from "@langchain/core/messages";
 import {Logger} from "../../libs/loggers";
-import {ModelLoaders} from "../../loaders/model.loaders";
-import {EmbeddingLoaders} from "../../loaders/embedding.loaders";
-import {getMongodbConnection} from "../../loaders/connections/mongodb.connections.loaders";
-import {truncate} from "../../helpers/truncate.helpers";
 import {systemPrompt, userPrompt} from "../../helpers/prompt.helpers";
+import {StoreFactory} from "../../factory/store.factory";
+import {ModelFactory} from "../../factory/model.factory";
 
 export const mongoAtlasChat = async (req: Request, res: Response, next: NextFunction) => {
     const {message} = req.body;
@@ -16,61 +14,10 @@ export const mongoAtlasChat = async (req: Request, res: Response, next: NextFunc
     }
 
     try {
-        Logger.log({ message: "Connecting to MongoDB Atlas Vector Search..." });
+        const store = StoreFactory.get();
+        const model = ModelFactory.get();
 
-        const client = await getMongodbConnection()
-        const collection = client.db(process.env.DB).collection(process.env.COLLECTION!);
-
-        const embeddings = await EmbeddingLoaders.getInstance();
-
-        const vectorStore = new MongoDBAtlasVectorSearch(
-            embeddings.getEmbeddingsInterface(),
-            {
-                collection,
-                indexName: "embedding",
-                textKey: "pageContent",
-                embeddingKey: "embedding",
-            }
-        );
-
-        const retriever = vectorStore.asRetriever();
-
-        Logger.log({ message: "Retrieving relevant documents with retriever..." });
-
-        const k = 3;
-        const topDocs = await retriever.invoke(message);
-
-        if (topDocs.length === 0) {
-            return res.json({
-                answer: "",
-                retrieved_count: 0,
-                retrieved_docs: []
-            });
-        }
-
-        // Prepare context for Model
-        const contextTexts = topDocs
-            .map((doc, i) => {
-                return [
-                    `Offer:`,
-                    `name: ${doc.metadata.name}`,
-                    `description: ${truncate(doc.metadata.description || "", 500)}`,
-                    `category: ${doc.metadata.category}`,
-                    `domain: ${doc.metadata.domain}`,
-                    `pricing: ${doc.metadata.pricing}`,
-                    `marketplace: ${doc.metadata.marketplace}`,
-                    `marketplaceUrl: ${doc.metadata.marketplaceUrl}`,
-                    `url: ${doc.metadata.url}`,
-                    `provider: ${doc.metadata.provider}`,
-                    `pricing: ${doc.metadata.pricing}`,
-                    `termsOfUse: ${doc.metadata.termsOfUse}`,
-                    `type: ${doc.metadata.type}`
-                ].join(" - ")
-            })
-            .join("\n\n---\n\n");
-
-        //invoke model
-        const model = await ModelLoaders.getInstance();
+        const contextTexts = await store.retriever(message);
 
         const response = await model.invoke([
             new SystemMessage(systemPrompt),
@@ -79,8 +26,8 @@ export const mongoAtlasChat = async (req: Request, res: Response, next: NextFunc
 
         res.json({
             response,
-            ...(result ? { retrieved_count: topDocs.length } : ''),
-            ...(result ? { retrieved_docs: topDocs } : ''),
+            ...(result ? { retrieved_count: store.topDocs.length } : ''),
+            ...(result ? { retrieved_docs: store.topDocs } : ''),
         });
     } catch (err) {
         console.error(err)
