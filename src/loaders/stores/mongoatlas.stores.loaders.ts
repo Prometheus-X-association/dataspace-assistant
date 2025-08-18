@@ -5,6 +5,7 @@ import { MongoDBAtlasVectorSearch } from "@langchain/mongodb";
 import { Collection, Document } from "mongodb";
 import { StoreLoaders } from "../strore.loaders";
 import { EmbeddingFactory } from "../../factory/embedding.factory";
+import {tool} from "@langchain/core/tools";
 
 export class MongoatlasStoresLoaders extends StoreLoaders {
     constructor(collection: Collection<Document>) {
@@ -79,7 +80,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
         }
     }
 
-    public async retriever(message: string): Promise<any> {
+    public async rag(message: string): Promise<any> {
         try {
             Logger.log({ message: "Connecting to MongoDB Atlas Vector Search..." });
 
@@ -96,7 +97,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
             );
 
             const retriever = vectorStore.asRetriever();
-            const k = 3;
+
             const topDocs = await retriever.invoke(message);
 
             this.topDocs = topDocs;
@@ -119,6 +120,40 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
                     `type: ${doc.metadata.type}`
                 ].join(" - "))
                 .join("\n\n---\n\n");
+        } catch (err) {
+            Logger.error({ message: "⛔ Retrieving failed" });
+            console.error(err);
+        }
+    }
+
+    public async agent(): Promise<any> {
+        try {
+            Logger.log({ message: "Connecting to MongoDB Atlas Vector Search..." });
+
+            // Tool Mongo
+            return tool(
+                async (query: any) => {
+
+                    const embeddings = EmbeddingFactory.get();
+
+                    const vectorStore = new MongoDBAtlasVectorSearch(
+                        embeddings.getEmbeddingsInterface(),
+                        {
+                            collection: this.collection,
+                            indexName: "embedding",
+                            textKey: "pageContent",
+                            embeddingKey: "embedding",
+                        }
+                    );
+
+                    const result = await vectorStore.similaritySearchWithScore(query, 10);
+                    return JSON.stringify(result);
+                },
+                {
+                    name: "search_mongo",
+                    description: "Offer details from the offers database",
+                }
+            );
         } catch (err) {
             Logger.error({ message: "⛔ Retrieving failed" });
             console.error(err);
