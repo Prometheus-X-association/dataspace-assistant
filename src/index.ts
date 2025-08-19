@@ -5,9 +5,11 @@ import {getMongodbConnection} from "./loaders/connections/mongodb.connections.lo
 import {StoreFactory} from "./factory/store.factory";
 import {EmbeddingFactory} from "./factory/embedding.factory";
 import {ModelFactory} from "./factory/model.factory";
+import cors from 'cors';
 
 async function start() {
     const app = express();
+    app.use(cors({ origin: true, credentials: true }));
     app.use(express.json());
 
     //Get offers collection
