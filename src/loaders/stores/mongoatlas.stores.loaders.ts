@@ -5,13 +5,31 @@ import { MongoDBAtlasVectorSearch } from "@langchain/mongodb";
 import { Collection, Document } from "mongodb";
 import { StoreLoaders } from "../strore.loaders";
 import { EmbeddingFactory } from "../../factory/embedding.factory";
-import {tool} from "@langchain/core/tools";
 
+/**
+ * Mongo Atlas Stores Loaders Class
+ * @extends StoreLoaders
+ * @method prepare
+ * @method store
+ * @method getRetrieverResult
+ * @method getSimilaritySearch
+ * @description This class is used to load the Mongo Atlas stores
+ */
 export class MongoatlasStoresLoaders extends StoreLoaders {
+    /**
+     * Constructor
+     * @description This constructor is used to initialize the Mongo Atlas stores
+     * @param collection
+     */
     constructor(collection: Collection<Document>) {
         super(collection);
     }
 
+    /**
+     * Prepare the data
+     * @description This method is used to prepare the data
+     * @return {Promise<number>}
+     */
     public async prepare(): Promise<number>{
         const rawDocs = await this.collection.find().toArray();
         this.embeddings = EmbeddingFactory.get();
@@ -43,6 +61,10 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
         return rawDocs.length
     }
 
+    /**
+     * Store the data
+     * @description This method is used to store the data
+     */
     public async store() {
         try {
             const totalBatches = Math.ceil(this.docs.length / 100);
@@ -80,7 +102,13 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
         }
     }
 
-    public async rag(message: string): Promise<any> {
+    /**
+     * Get the retriever result
+     * @description This method is used to get the retriever result
+     * @param message
+     * @return {Promise<any>}
+     */
+    public async getRetrieverResult(message: string): Promise<any> {
         try {
             Logger.log({ message: "Connecting to MongoDB Atlas Vector Search..." });
 
@@ -126,34 +154,50 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
         }
     }
 
-    public async agent(): Promise<any> {
+    /**
+     * Get the similarity search
+     * @description This method is used to get the similarity search
+     * @param message
+     * @return {Promise<any>}
+     */
+    public async getSimilaritySearch(message: string): Promise<any> {
         try {
             Logger.log({ message: "Connecting to MongoDB Atlas Vector Search..." });
 
-            // Tool Mongo
-            return tool(
-                async (query: any) => {
+            const embeddings = EmbeddingFactory.get();
 
-                    const embeddings = EmbeddingFactory.get();
-
-                    const vectorStore = new MongoDBAtlasVectorSearch(
-                        embeddings.getEmbeddingsInterface(),
-                        {
-                            collection: this.collection,
-                            indexName: "embedding",
-                            textKey: "pageContent",
-                            embeddingKey: "embedding",
-                        }
-                    );
-
-                    const result = await vectorStore.similaritySearchWithScore(query, 10);
-                    return JSON.stringify(result);
-                },
+            const vectorStore = new MongoDBAtlasVectorSearch(
+                embeddings.getEmbeddingsInterface(),
                 {
-                    name: "search_mongo",
-                    description: "Offer details from the offers database",
+                    collection: this.collection,
+                    indexName: "embedding",
+                    textKey: "pageContent",
+                    embeddingKey: "embedding",
                 }
             );
+
+            const k = 4;
+
+            const topDocs = await vectorStore.similaritySearch(message, k);
+
+            this.topDocs = topDocs;
+
+            return topDocs
+                .map(doc => [
+                    `Offer:`,
+                    `name: ${doc.metadata.name}`,
+                    `description: ${truncate(doc.metadata.description || "", 500)}`,
+                    `category: ${doc.metadata.category}`,
+                    `domain: ${doc.metadata.domain}`,
+                    `pricing: ${doc.metadata.pricing}`,
+                    `marketplace: ${doc.metadata.marketplace}`,
+                    `marketplaceUrl: ${doc.metadata.marketplaceUrl}`,
+                    `url: ${doc.metadata.url}`,
+                    `provider: ${doc.metadata.provider}`,
+                    `termsOfUse: ${doc.metadata.termsOfUse}`,
+                    `type: ${doc.metadata.type}`
+                ].join(" - "))
+                .join("\n\n---\n\n");
         } catch (err) {
             Logger.error({ message: "⛔ Retrieving failed" });
             console.error(err);

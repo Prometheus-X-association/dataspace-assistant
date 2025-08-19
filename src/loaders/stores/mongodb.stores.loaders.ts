@@ -6,11 +6,27 @@ import { StoreLoaders } from "../strore.loaders";
 import { EmbeddingFactory } from "../../factory/embedding.factory";
 import {cosineSimilarity} from "../../helpers/consine.helpers";
 
+/**
+ * MongodbStoresLoaders
+ * @description This class is used to load the Mongo Atlas stores
+ * @extends StoreLoaders
+ * @param collection
+ */
 export class MongodbStoresLoaders extends StoreLoaders {
+    /**
+     * Constructor
+     * @description This constructor is used to initialize the Mongo Atlas stores
+     * @param collection
+     */
     constructor(collection: Collection<Document>) {
         super(collection);
     }
 
+    /**
+     * Prepare the data
+     * @description This method is used to prepare the data
+     * @return {Promise<number>}
+     */
     public async prepare(): Promise<number>{
         const rawDocs = await this.collection.find().toArray();
         this.embeddings = EmbeddingFactory.get();
@@ -42,6 +58,10 @@ export class MongodbStoresLoaders extends StoreLoaders {
         return rawDocs.length
     }
 
+    /**
+     * Store the data
+     * @description This method is used to store the data
+     */
     public async store() {
         try {
             const totalBatches = Math.ceil(this.docs.length / 100);
@@ -79,7 +99,13 @@ export class MongodbStoresLoaders extends StoreLoaders {
         }
     }
 
-    public async rag(message: string): Promise<any> {
+    /**
+     * Get the similarity search
+     * @description This method is used to get the similarity search
+     * @param message
+     * @return {Promise<any>}
+     */
+    public async getSimilaritySearch(message: string): Promise<any> {
         try {
             const embeddings = EmbeddingFactory.get();
 
@@ -140,7 +166,13 @@ export class MongodbStoresLoaders extends StoreLoaders {
         }
     }
 
-    public async agent(message: string): Promise<any> {
+    /**
+     * Get the retriever result
+     * @description This method is used to get the retriever result
+     * @param message
+     * @return {Promise<any>}
+     */
+    public async getRetrieverResult(message: string): Promise<any> {
         try {
             return '';
         } catch (err) {

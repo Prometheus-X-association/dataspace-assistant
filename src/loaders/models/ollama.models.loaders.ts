@@ -1,24 +1,174 @@
 import {ChatOllama} from "@langchain/ollama";
 import {ModelLoaders} from "../model.loaders";
 import {Logger} from "../../libs/loggers";
+import {AIMessage, BaseMessage, HumanMessage, SystemMessage} from "@langchain/core/messages";
+import {StoreFactory} from "../../factory/store.factory";
+import {systemPrompt, userPrompt} from "../../helpers/prompt.helpers";
+import {Annotation, StateGraph} from "@langchain/langgraph";
+import {tool} from "@langchain/core/tools";
+import {ToolNode} from "@langchain/langgraph/prebuilt";
+import {ChatPromptTemplate, MessagesPlaceholder} from "@langchain/core/prompts";
+import {getMongodbConnection} from "../connections/mongodb.connections.loaders";
+import {MongoDBSaver} from "@langchain/langgraph-checkpoint-mongodb";
 
+/**
+ * Ollama Model Loaders Class
+ * Require a local Ollama running
+ * Require MODEL
+ * Require MODEL_URL
+ * Require TEMPERATURE
+ * @description This class is used to load the Ollama model
+ * @extends ModelLoaders
+ */
 export class OllamaModelsLoaders extends ModelLoaders{
-
+    /**
+     * Constructor
+     * @description This constructor is used to initialize the Ollama model
+     */
     constructor() {
         const chat = new ChatOllama({
             baseUrl: process.env.MODEL_URL,
-            model: process.env.MODEL
+            model: process.env.MODEL,
+            temperature: parseInt(process.env.TEMPERATURE ?? '0.2') ,
         });
         super(chat);
         this._model = chat;
+        this._store = StoreFactory.get();
     }
 
+    /**
+     * Invoke the model using the user message and return the output
+     * @description This method is used to invoke the model using the user message and return the output
+     * @param message
+     * @return {Promise<string>}
+     */
     public async invoke(message: any): Promise<string> {
         const response = await this.model.invoke(message)
         Logger.info({ message: `💬 Message Answered.` });
+        console.log(response.text)
         return response.text
     }
 
+    /**
+     * Use the model as a RAG and return the output
+     * @description This method is used to use the model as a RAG and return the output
+     * @param message
+     * @return {Promise<string>}
+     */
+    public async useRAG(message: any, system: number, user: number): Promise<string>{
+        Logger.log({ message: "Processing message through the Mongo Atlas RAG" });
+        const contextTexts = await this.store.getRetrieverResult(message);
+
+        return await this.invoke([
+            new SystemMessage(systemPrompt(system)),
+            new HumanMessage(userPrompt(contextTexts, message, user))
+        ]);
+    }
+
+    /**
+     * Use the model as an Agent and return the output
+     * @description This method is used to use the model as an Agent and return the output
+     * @param message
+     * @return {Promise<string>}
+     */
+    public async useAgent(message: any, system: number, user: number, threadId?: string): Promise<string | undefined>{
+        try {
+            Logger.log({ message: "Processing message through the Mongo Atlas Agent" });
+
+            const GraphState = Annotation.Root({
+                messages: Annotation<BaseMessage[]>({
+                    reducer: (x, y) => x.concat(y),
+                }),
+            });
+
+            const retrieveTool = tool(
+                async (query: string) => {
+                    return this.store.getRetrieverResult(query);
+                },
+                {
+                    name: "search_mongo",
+                    description: "Retrieve offers from MongoDB Atlas (fields: id, name, url, marketplace, description, type, provider, pricing, termsOfUse).",
+                }
+            );
+
+            const similarityTool = tool(
+                async (query: string) => {
+                    return this.store.getSimilaritySearch(query);
+                },
+                {
+                    name: "search_mongo_similarity",
+                    description: "Similarity offers from MongoDB Atlas (fields: id, name, url, marketplace, description, type, provider, pricing, termsOfUse).",
+                }
+            );
+
+            const tools = [retrieveTool, similarityTool];
+
+            // We can extract the state typing via `GraphState.State`
+            const toolNode = new ToolNode<typeof GraphState.State>(tools);
+
+            const m = this.model.bindTools(tools);
+
+            async function callModel(state: typeof GraphState.State) {
+                const prompt = ChatPromptTemplate.fromMessages([
+                    [
+                        "system",
+                        systemPrompt(system)
+                    ],
+                    new MessagesPlaceholder("messages"),
+                ]);
+                const formattedPrompt = await prompt.formatMessages({
+                    time: new Date().toISOString(),
+                    tool_names: tools.map((tool: { name: any; }) => tool.name).join(", "),
+                    messages: state.messages,
+                });
+                const result = await m.invoke(formattedPrompt);
+                return {messages: [result]};
+            }
+
+            function shouldContinue(state: typeof GraphState.State) {
+                const messages = state.messages;
+                const lastMessage = messages[messages.length - 1] as AIMessage;
+                // If the LLM makes a tool call, then we route to the "tools" node
+                if (lastMessage.tool_calls?.length) {
+                    return "tools";
+                }
+                // Otherwise, we stop (reply to the user)
+                return "__end__";
+            }
+
+            const workflow = new StateGraph(GraphState)
+                .addNode("agent", callModel)
+                .addNode("tools", toolNode)
+                .addEdge("__start__", "agent")
+                .addConditionalEdges("agent", shouldContinue)
+                .addEdge("tools", "agent");
+
+            const client = await getMongodbConnection()
+
+            const checkpointer = new MongoDBSaver({client, dbName: process.env.DB});
+
+            const app = workflow.compile({checkpointer});
+
+            const finalState = await app.invoke(
+                {
+                    messages: [new HumanMessage(message)],
+                },
+                {recursionLimit: 15, configurable: {thread_id: threadId}}
+            );
+
+            return `${finalState.messages[finalState.messages.length - 1].content ?? finalState.messages[finalState.messages.length - 1]}`;
+        } catch (err) {
+            Logger.error({ message: "⛔ Retrieving failed" });
+            console.error(err);
+        }
+    }
+
+    /**
+     * Get the context length of the model
+     * @description This method is used to get the context length of the model
+     * @param model
+     * @return {number}
+     */
     getModelContextLength(model: string): number {
         return 0;
     }

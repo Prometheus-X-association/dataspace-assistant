@@ -1,7 +1,20 @@
 import { ChatMistralAI } from "@langchain/mistralai";
 import {ModelLoaders} from "../model.loaders";
 import {Logger} from "../../libs/loggers";
+import {HumanMessage, SystemMessage} from "@langchain/core/messages";
+import {systemPrompt, userPrompt} from "../../helpers/prompt.helpers";
 
+/**
+ * Mistral Model Loaders Class
+ * Require MISTRAL_API_KEY
+ * Require MODEL
+ * @method getModelContextLength
+ * @method invoke
+ * @method useRAG
+ * @method useAgent
+ * @extends ModelLoaders
+ * @description This class is used to load the Mistral model
+ */
 export class MistralModelsLoaders extends ModelLoaders{
 
     constructor() {
@@ -13,6 +26,12 @@ export class MistralModelsLoaders extends ModelLoaders{
         this.contextLength = this.getModelContextLength(process.env.MODEL || "mistral-medium-2508")
     }
 
+    /**
+     * Get model context length
+     * @param model
+     * @return number
+     * @description This method is used to get the context length of the model
+     */
     getModelContextLength(model: string): number {
         const limits: Record<string, number> = {
             "magistral-medium-2507": 40000,
@@ -21,6 +40,12 @@ export class MistralModelsLoaders extends ModelLoaders{
         return limits[model] || 4096;
     }
 
+    /**
+     * Invoke the model using the user message and return the output
+     * @param message
+     * @return Promise<string>
+     * @description This method is used to invoke the model using the user message and return the output
+     */
     public async invoke(message: any): Promise<string> {
         const maxChars = Math.floor(this.contextLength * 4 * 0.8);
 
@@ -32,5 +57,41 @@ export class MistralModelsLoaders extends ModelLoaders{
         console.log("RESPONSE IN MISTRAL MODEL", JSON.stringify(response.content))
         Logger.info({ message: `💬 Message Answered.` });
         return Array.isArray(response.content)? response.content[0].thinking[0].text : response.content?.toString();
+    }
+
+    /**
+     * Use the model as a RAG and return the output of the model as a string
+     * @param message
+     * @param system
+     * @param user
+     * @return Promise<string>
+     * @description This method is used to use the model as a RAG and return the output of the model as a string
+     */
+    public async useRAG(message: any, system: number, user: number): Promise<string>{
+
+        const contextTexts = await this.store.getRetrieverResult(message);
+
+        return await this._model.invoke([
+            new SystemMessage(systemPrompt(system)),
+            new HumanMessage(userPrompt(contextTexts, message, user))
+        ]);
+    }
+
+    /**
+     * Use the model as an Agent and return the output of the model as a string
+     * @param message
+     * @param system
+     * @param user
+     * @return Promise<string>
+     * @description This method is used to use the model as an Agent and return the output of the model as a string
+     */
+    public async useAgent(message: any, system: number, user: number): Promise<string>{
+
+        const contextTexts = await this.store.getRetrieverResult(message);
+
+        return await this._model.invoke([
+            new SystemMessage(systemPrompt(system)),
+            new HumanMessage(userPrompt(contextTexts, message, user))
+        ]);
     }
 }

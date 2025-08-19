@@ -3,6 +3,11 @@ import Bluebird from "bluebird";
 
 let connection: mongoose.Connection | null = null;
 
+/**
+ * Get Mongoose connection
+ * @description This function is used to get the Mongoose connection
+ * @return {mongoose.Connection}
+ */
 export async function getMongooseConnection() {
     if (connection) {
         return connection;

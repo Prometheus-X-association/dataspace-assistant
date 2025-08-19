@@ -1,9 +1,22 @@
 import { ChatOpenAI } from "@langchain/openai";
 import {ModelLoaders} from "../model.loaders";
 import {Logger} from "../../libs/loggers";
+import {HumanMessage, SystemMessage} from "@langchain/core/messages";
+import {systemPrompt, userPrompt} from "../../helpers/prompt.helpers";
 
+/**
+ * OpenAI Model Loaders Class
+ * Require OPENAI_API_KEY
+ * Require MODEL
+ * @extends ModelLoaders
+ * @description This class is used to load the OpenAI model
+ */
 export class OpenaiModelsLoaders extends ModelLoaders{
 
+    /**
+     * Constructor
+     * @description This constructor is used to initialize the OpenAI model
+     */
     constructor() {
         super(new ChatOpenAI({
             modelName: process.env.MODEL, // Ex: "gpt-4o-mini"
@@ -14,6 +27,12 @@ export class OpenaiModelsLoaders extends ModelLoaders{
         this.contextLength = this.getModelContextLength(process.env.MODEL || "gpt-4o-mini")
     }
 
+    /**
+     * Get the context length of the model
+     * @description This method is used to get the context length of the model
+     * @param model
+     * @return {number}
+     */
     getModelContextLength(model: string): number {
         const limits: Record<string, number> = {
             "gpt-4o-mini": 128000,
@@ -24,6 +43,12 @@ export class OpenaiModelsLoaders extends ModelLoaders{
         return limits[model] || 4096;
     }
 
+    /**
+     * Invoke the model using the user message and return the output
+     * @description This method is used to invoke the model using the user message and return the output
+     * @param message
+     * @return {Promise<string>}
+     */
     public async invoke(message: any): Promise<string> {
         const maxChars = Math.floor(this.contextLength * 4 * 0.8);
 
@@ -34,5 +59,37 @@ export class OpenaiModelsLoaders extends ModelLoaders{
         const response = await this.model.invoke(message);
         Logger.info({ message: `💬 Message Answered.` });
         return response.content?.toString() || "";
+    }
+
+    /**
+     * Use the model as a RAG and return the output
+     * @description This method is used to use the model as a RAG and return the output
+     * @param message
+     * @return {Promise<string>}
+     */
+    public async useRAG(message: any, system: number, user: number): Promise<string>{
+
+        const contextTexts = await this.store.getRetrieverResult(message);
+
+        return await this._model.invoke([
+            new SystemMessage(systemPrompt(system)),
+            new HumanMessage(userPrompt(contextTexts, message, user))
+        ]);
+    }
+
+    /**
+     * Use the model as an Agent and return the output
+     * @description This method is used to use the model as an Agent and return the output
+     * @param message
+     * @return {Promise<string>}
+     */
+    public async useAgent(message: any, system: number, user: number): Promise<string>{
+
+        const contextTexts = await this.store.getRetrieverResult(message);
+
+        return await this._model.invoke([
+            new SystemMessage(systemPrompt(system)),
+            new HumanMessage(userPrompt(contextTexts, message, user))
+        ]);
     }
 }

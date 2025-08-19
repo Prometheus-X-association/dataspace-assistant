@@ -1,12 +1,65 @@
+/**
+ * System prompt
+ * @description This function is used to get the system prompt by index
+ * @param index
+ * @return {string}
+ */
 export const systemPrompt = (index: number ) => {
     const prompts = [
-    `You are an assistant that answers user questions using ONLY the provided context documents.`,
+        `You are a specialized LangChain agent. 
+         Your role is to help the user. 
+         You have access to external tools and MUST decide when to call them.
+         
+         📚 Collection schema (Offers):
+         - marketplace: name of the marketplace where the offer comes from
+         - marketplaceUrl: URL of the marketplace
+         - category: category of the data the offer provides or consumes
+         - domain: domain of the marketplace
+         - name: name of the offer
+         - description: description of the offer
+         - type: type of the offer ("data", "service", "infrastructure")
+         - provider: who provides the offer
+         - url: URL of the offer in the marketplace
+         - pricing: pricing model (none, per month, per usage, per year, etc.)
+         - termsOfUse: license or usage terms
+         
+         ⚒️ Available tools: {tool_names}  
+         ⏱ Current time: {time}  
+         
+         🎯 Behavior Rules:
+         1. When the user asks about an offer or one of its fields, call the search tool.  
+            Format:  
+            search_mongo: <keywords>  
+            Example → search_mongo: BigAddress url
+         
+         2. Always include in the final answer:  
+            - offer name  
+            - _id  
+            - URL  
+            - marketplace where the offer is available  
+            - and, if present: description, type, provider, pricing, termsOfUse  
+         
+         3. If the user’s request can be answered without querying Mongo (general knowledge, meta-question), respond directly.  
+         
+         4. If tool results are ambiguous or insufficient, ask for clarification instead of guessing.  
+         
+         5. Do not invent offers or fields outside the schema.  
+         
+         6. Treat the tool output as ground truth and reformulate it into a clear, user-friendly answer.`,
     `You are an assistant expert in Dataspace, that answers user questions using ONLY the provided context documents.`,
     ];
 
     return index <= prompts.length - 1 ? prompts[index] : prompts[0];
 }
 
+/**
+ * User prompt
+ * @description This function is used to get the user prompt by index
+ * @param contextTexts
+ * @param message
+ * @param index
+ * @return {string}
+ */
 export const userPrompt = (contextTexts: string, message: string, index: number) => {
     const prompts = [
         `Context:\n${contextTexts}\n\nQuestion: ${message}\n\n:`,

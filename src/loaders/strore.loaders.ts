@@ -3,6 +3,13 @@ import {EmbeddingLoaders} from "./embedding.loaders";
 import {EmbeddingFactory} from "../factory/embedding.factory";
 
 
+/**
+ * Abstract class for the Store
+ * manage the connexion with the collection and allow to retrieve the top docs by retrieve or similarity search
+ * @abstract
+ * @param collection
+ * @description This class is used to load the store
+ */
 export abstract class StoreLoaders {
     protected _collection: Collection<MongoDocument>;
     private _topDocs: any;
@@ -42,8 +49,35 @@ export abstract class StoreLoaders {
         this._embeddings = value;
     }
 
+    /**
+     * Prepare the data
+     * @description This method is used to prepare the data
+     * @abstract
+     * @return {Promise<number>}
+     */
     abstract prepare(): Promise<number>;
+
+    /**
+     * Store the data
+     * @description This method is used to store the data
+     * @abstract
+     * @return {Promise<void>}
+     */
     abstract store(): Promise<void>;
-    abstract rag(message: string): Promise<any>;
-    abstract agent(message?: string): Promise<any>;
+
+    /**
+     * Get the retriever result
+     * @description This method is used to get the retriever result
+     * @abstract
+     * @return {Promise<any>}
+     */
+    abstract getRetrieverResult(message: string): Promise<any>;
+
+    /**
+     * Get the similarity search
+     * @description This method is used to get the similarity search
+     * @abstract
+     * @return {Promise<any>}
+     */
+    abstract getSimilaritySearch(message: string): Promise<any>;
 }

@@ -3,7 +3,11 @@ import {Logger} from "../../libs/loggers";
 
 let client: MongoClient;
 
-export async function getMongodbConnection() {
+/**
+ * @description This function is used to get the Mongodb connection
+ * @return {Promise<MongoClient>}
+ */
+export async function getMongodbConnection(): Promise<MongoClient> {
     if (client) {
         return client;
     }

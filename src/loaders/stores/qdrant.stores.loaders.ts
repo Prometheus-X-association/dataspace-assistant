@@ -7,11 +7,27 @@ import {EmbeddingFactory} from "../../factory/embedding.factory";
 import {truncate} from "../../helpers/truncate.helpers";
 import {tool} from "@langchain/core/tools";
 
+/**
+ * QdrantStoresLoaders
+ * @description This class is used to load the Qdrant stores
+ * @extends StoreLoaders
+ * @param collection
+ */
 export class QdrantStoresLoaders extends StoreLoaders {
+    /**
+     * Constructor
+     * @description This constructor is used to initialize the Qdrant stores
+     * @param collection
+     */
     constructor(collection: Collection<Document>) {
         super(collection);
     }
 
+    /**
+     * Prepare the data
+     * @description This method is used to prepare the data
+     * @return {Promise<number>}
+     */
     public async prepare(): Promise<number> {
         const rawDocs = await this.collection.find().toArray();
         this.embeddings = EmbeddingFactory.get();
@@ -46,6 +62,10 @@ export class QdrantStoresLoaders extends StoreLoaders {
         return rawDocs.length
     }
 
+    /**
+     * Store the data
+     * @description This method is used to store the data
+     */
     public async store(){
         try{
             const embeddings = EmbeddingFactory.get();
@@ -95,7 +115,13 @@ export class QdrantStoresLoaders extends StoreLoaders {
         }
     }
 
-    public async rag(message: string): Promise<any> {
+    /**
+     * Get the similarity search
+     * @description This method is used to get the similarity search
+     * @param message
+     * @return {Promise<any>}
+     */
+    public async getSimilaritySearch(message: string): Promise<any> {
         Logger.debug({ message: "Connecting to Qdrant..." });
 
         const embeddings = EmbeddingFactory.get();
@@ -110,6 +136,8 @@ export class QdrantStoresLoaders extends StoreLoaders {
         const k = 4;
 
         const topDocs = await vectorStore.similaritySearch(message, k);
+
+        this.topDocs = topDocs;
 
         return topDocs
             .map(doc => [
@@ -129,48 +157,49 @@ export class QdrantStoresLoaders extends StoreLoaders {
             .join("\n\n---\n\n");
     }
 
-    public async agent(): Promise<any> {
+    /**
+     * Get the retriever result
+     * @description This method is used to get the retriever result
+     * @param message
+     * @return {Promise<any>}
+     */
+    public async getRetrieverResult(message: string): Promise<any> {
         Logger.debug({ message: "Connecting to Qdrant..." });
 
         const embeddings = EmbeddingFactory.get();
 
-        const vectorStore = await QdrantVectorStore.fromExistingCollection(
-            embeddings.getEmbeddingsInterface(),
-            {
-                url: process.env.QDRANT_URI,
-                collectionName: process.env.QDRANT_COLLECTION,
-            }
-        );
+        const vectorStore = new QdrantVectorStore(embeddings.getEmbeddingsInterface(), {
+            url: process.env.QDRANT_URI,
+            collectionName: process.env.QDRANT_COLLECTION
+        });
+
+        Logger.debug({ message: "Qdrant vector search..." });
+        // Recherche des k documents les plus proches
+        const k = 4;
 
         const retriever = vectorStore.asRetriever();
 
-        return tool(
-            async (query: string) => {
-                console.log("query", query)
-                const topDocs = await retriever.invoke('quel l\'url de laBigAddress ?');
+        const topDocs = await retriever.invoke(message);
 
-                console.log("TOPDOCS", topDocs)
+        this.topDocs = topDocs;
 
-                return topDocs
-                    .map(doc => [
-                        `Offer:`,
-                        `name: ${doc.metadata.name}`,
-                        `description: ${truncate(doc.metadata.description || "", 500)}`,
-                        `category: ${doc.metadata.category}`,
-                        `domain: ${doc.metadata.domain}`,
-                        `pricing: ${doc.metadata.pricing}`,
-                        `marketplace: ${doc.metadata.marketplace}`,
-                        `marketplaceUrl: ${doc.metadata.marketplaceUrl}`,
-                        `url: ${doc.metadata.url}`,
-                        `provider: ${doc.metadata.provider}`,
-                        `termsOfUse: ${doc.metadata.termsOfUse}`,
-                        `type: ${doc.metadata.type}`
-                    ].join(" - "))
-                    .join("\n\n---\n\n");
-            },
-            {
-                name: "search_qdrant",
-                description: "Recherche des offres pertinentes dans Qdrant à partir d'une requête utilisateur"
-            });
+        if (topDocs.length === 0) return '';
+
+        return topDocs
+            .map(doc => [
+                `Offer:`,
+                `name: ${doc.metadata.name}`,
+                `description: ${truncate(doc.metadata.description || "", 500)}`,
+                `category: ${doc.metadata.category}`,
+                `domain: ${doc.metadata.domain}`,
+                `pricing: ${doc.metadata.pricing}`,
+                `marketplace: ${doc.metadata.marketplace}`,
+                `marketplaceUrl: ${doc.metadata.marketplaceUrl}`,
+                `url: ${doc.metadata.url}`,
+                `provider: ${doc.metadata.provider}`,
+                `termsOfUse: ${doc.metadata.termsOfUse}`,
+                `type: ${doc.metadata.type}`
+            ].join(" - "))
+            .join("\n\n---\n\n");
     }
 }

@@ -4,9 +4,19 @@ import {StoreLoaders} from "../loaders/strore.loaders";
 import {MongoatlasStoresLoaders} from "../loaders/stores/mongoatlas.stores.loaders";
 import {QdrantStoresLoaders} from "../loaders/stores/qdrant.stores.loaders";
 
+/**
+ * StoreFactory
+ * @description This factory is used to create an instance of the store
+ */
 export class StoreFactory {
     private static instance: StoreLoaders;
 
+    /**
+     * Initialize
+     * @description This method is used to initialize the store
+     * @param collection
+     * @return {StoreLoaders}
+     */
     static init(collection: Collection<Document>): StoreLoaders {
         if (!this.instance) {
             switch (process.env.STORE) {
@@ -25,6 +35,11 @@ export class StoreFactory {
         return this.instance;
     }
 
+    /**
+     * Get instance
+     * @description This method is used to get the instance of the store
+     * @return {StoreLoaders}
+     */
     static get(): StoreLoaders {
         if (!this.instance) {
             throw new Error("StoreFactory not initialized. Call init() first.");

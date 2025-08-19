@@ -4,9 +4,18 @@ import {OpenaiModelsLoaders} from "../loaders/models/openai.models.loaders";
 import {ModelLoaders} from "../loaders/model.loaders";
 import {MistralModelsLoaders} from "../loaders/models/mistral.models.loaders";
 
+/**
+ * ModelFactory
+ * @description This factory is used to create an instance of the model
+ */
 export class ModelFactory {
     public static instance: ModelLoaders;
 
+    /**
+     * Initialize
+     * @description This method is used to initialize the model
+     * @return {ModelLoaders}
+     */
     static init(): ModelLoaders {
         if (!this.instance) {
             switch(process.env.MODEL){
@@ -34,6 +43,11 @@ export class ModelFactory {
         return this.instance;
     }
 
+    /**
+     * Get instance
+     * @description This method is used to get the instance of the model
+     * @return {ModelLoaders}
+     */
     static get(): ModelLoaders {
         if (!this.instance) {
             throw new Error("ModelFactory not initialized. Call init() first.");

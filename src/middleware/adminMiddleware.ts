@@ -1,5 +1,12 @@
 import {NextFunction, Request, Response} from "express";
 
+/**
+ * @description middleware used to protect admin routes
+ * @param req 
+ * @param res 
+ * @param next 
+ * @returns 
+ */
 export const adminRequired = (
     req: Request,
     res: Response,

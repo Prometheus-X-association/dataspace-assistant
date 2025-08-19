@@ -9,6 +9,7 @@ import cors from 'cors';
 
 async function start() {
     const app = express();
+
     app.use(cors({ origin: true, credentials: true }));
     app.use(express.json());
 
@@ -16,9 +17,10 @@ async function start() {
     const client = await getMongodbConnection()
     const collection = client.db(process.env.DB).collection(process.env.COLLECTION!);
 
-    ModelFactory.init();
     EmbeddingFactory.init();
     StoreFactory.init(collection);
+    //Model depend on store + embedding init
+    ModelFactory.init();
 
     loadRoutes(app);
 
