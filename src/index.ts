@@ -13,12 +13,14 @@ async function start() {
     app.use(cors({ origin: true, credentials: true }));
     app.use(express.json());
 
-    //Get offers collection
-    const client = await getMongodbConnection()
+    //Get collection
+    const client = await getMongodbConnection(process.env.MONGODB_URI || "")
+    const clientVector = await getMongodbConnection(process.env.VECTOR_URI || process.env.MONGODB_URI || "")
     const collection = client.db(process.env.DB).collection(process.env.COLLECTION!);
+    const vectorCollection = clientVector.db(process.env.VECTOR_DB || process.env.DB).collection(process.env.VECTOR_COLLECTION! || process.env.COLLECTION!);
 
     EmbeddingFactory.init();
-    StoreFactory.init(collection);
+    StoreFactory.init(collection, vectorCollection);
     //Model depend on store + embedding init
     ModelFactory.init();
 

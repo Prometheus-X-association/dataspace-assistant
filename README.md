@@ -12,24 +12,24 @@
 
 ## Supported Models
 
-| Provider   | Models                                                         | Prerequisites |
-|------------|----------------------------------------------------------------|---------------|
-| **Ollama** | `llama3.1`, `llama3.2`                                         | Ollama must be installed locally, and the corresponding model pulled via `ollama pull <model>`. |
-| **OpenAI** | `gpt-3.5-turbo`, `gpt-4-turbo `, `gpt-4o`, `gpt-4o-mini`       | An OpenAI account and API key (`OPENAI_API_KEY`) are required. |
-| **Mistral AI** | `magistral-medium-2507`, `mistral-medium-2508` | A Mistral AI account and API key (`MISTRAL_API_KEY`) are required. |
+| Provider       | Models                                                                         | Prerequisites                                                                                   |
+|----------------|--------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
+| **Ollama**     | `llama3.1`, `llama3.2`, `gpt-oss`, `deepseek-r1`, `gemma3`, `qwen3`, `mistral` | Ollama must be installed locally, and the corresponding model pulled via `ollama pull <model>`. |
+| **OpenAI**     | `gpt-3.5-turbo`, `gpt-4-turbo `, `gpt-4o`, `gpt-4o-mini`                       | An OpenAI account and API key (`OPENAI_API_KEY`) are required.                                  |
+| **Mistral AI** | `magistral-medium-2507`, `mistral-medium-2508`                                 | A Mistral AI account and API key (`MISTRAL_API_KEY`) are required.                              |
 
 ## Supported Embedding Models
 
 
-| Provider   | Models                            | Prerequisites |
-|------------|-----------------------------------|---------------|
-| **Ollama** | `mxbai-embed-large`                    | Ollama must be installed locally, and the corresponding model pulled via `ollama pull <model>`. |
-| **Mistral AI** | `mistral-embed` | A Mistral AI account and API key (`MISTRAL_API_KEY`) are required. |
+| Provider       | Models                                  | Dimensions                                         | Prerequisites                                                                                   |
+|----------------|-----------------------------------------|----------------------------------------------------|-------------------------------------------------------------------------------------------------|
+| **Ollama**     | `mxbai-embed-large`, `nomic-embed-text` | `mxbai-embed-large: 1024`, `nomic-embed-text: 768` | Ollama must be installed locally, and the corresponding model pulled via `ollama pull <model>`. |
+| **Mistral AI** | `mistral-embed`                         | `mistral-embed: 1024`                                  | A Mistral AI account and API key (`MISTRAL_API_KEY`) are required.                              |
 
 
 ## ⚙️ Configuration
 
-```dotenv
+```dotenv                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 PORT=3000 #PORT
 
 ASSISTANT_IDENTIFIER=assistant1 #Allow to identify the assistant who respond in headers
@@ -50,20 +50,24 @@ QDRANT_COLLECTION=offers_vectors #QDRANT COLLECTION NAME
 MONGODB_URI=mongodb+srv://user:pasword@cluster.address.mongodb.net?retryWrites=true&w=majority #LOCALIZATION OF THE OFFERS
 DB=synthesis #DATABASE USED
 COLLECTION=offers #SPECIFIC COLLECTION
+VECTOR_URI= #THE EMBEDDING CAN BE MANAGED IN ANOTHER CONNECTION
+VECTOR_DB=vector #THE EMBEDDING CAN BE MANAGED IN ANOTHER DATABASE
+VECTOR_COLLECTION=offers_vector #THE EMBEDDING CAN BE MANAGED IN ANOTHER COLLECTION
+
 
 #EMBEDDING
 EMBEDDING_MODEL=mxbai-embed-large #MODEL USE FOR EMBEDDING mxbai-embed-large (need local Ollama) | mistral-embed (need Mistral API Key)
 EMBEDDING_URL=http://localhost:11434 #PORT OF THE MODELS
 EMBEDDING_BATCH_SIZE=100 #BATCH SIZE WHEN EMBEDDING
-
+EMBEDDING_INDEX_NAME=embedding #BY DEFAULT EMBEDDING
 #OPEN_API
-OPENAI_API_KEY=sk.... #OPENAI KEY IF OPENAI MODEL OR EMBEDDING IS USED
+OPENAI_API_KEY= #OPENAI KEY IF OPENAI MODEL OR EMBEDDING IS USED
 
 #MISTRAL
-MISTRAL_API_KEY=
+MISTRAL_API_KEY= #MISTRAL API KEY IF MISTRAL MODEL OR EMBEDDING IS USED
 
 #ADMIN
-ADMIN_KEY=admin_key
+ADMIN_KEY=admin_key #TO PROTECT THE EMBEDDING ROUTE
 ```
 
 ```bash
@@ -349,6 +353,10 @@ pnpm generate-swagger
 ## 📐 Architecture
 
 🚧**WIP**🛠️
+
+## 🚨 Attention point
+
+>⚠️ The number of dimensions in your MongoDB vector index must exactly match the output size of your embedding model. For example, if your model produces 768-dimensional vectors but the index is set to 1024, queries will fail with an error like “vector field is indexed with 1024 dimensions but queried with 768”.
 
 ## 📌 To Do
 

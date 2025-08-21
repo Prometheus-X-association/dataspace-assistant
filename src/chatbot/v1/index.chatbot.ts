@@ -36,8 +36,8 @@ export const chat = async (req: Request, res: Response, next: NextFunction) => {
         const response = await model.useRAG(message, system, user)
         return res.setHeader('x-assistant-identifier', process.env.ASSISTANT_IDENTIFIER ?? '').json({
             response,
-            ...(store.topDocs ? {retrieved_count: store.topDocs.length} : ''),
-            ...(store.topDocs ? {retrieved_docs: store.topDocs} : ''),
+            ...(store.topDocs ? {retrievedCount: store.topDocs.length} : ''),
+            ...(store.topDocs ? {retrievedDocs: store.topDocs.map((el: { metadata: any; }) => el.metadata)} : ''),
         });
     }
 
@@ -48,8 +48,8 @@ export const chat = async (req: Request, res: Response, next: NextFunction) => {
             .setHeader('x-thread-id', threadId ?? '')
             .json({
                 response,
-                ...(store.topDocs ? {retrieved_count: store.topDocs.length} : ''),
-                ...(store.topDocs ? {retrieved_docs: store.topDocs} : ''),
+                ...(store.topDocs ? {retrievedCount: store.topDocs.length} : ''),
+                ...(store.topDocs ? {retrievedDocs: store.topDocs.map((el: { metadata: any; }) => el.metadata)} : ''),
             });
     }
 
@@ -107,8 +107,8 @@ export const thread = async (req: Request, res: Response, next: NextFunction) =>
                 .setHeader('x-thread-id', threadId ?? '')
                 .json({
                     response,
-                    ...(store.topDocs ? {retrieved_count: store.topDocs.length} : ''),
-                    ...(store.topDocs ? {retrieved_docs: store.topDocs} : ''),
+                    ...(store.topDocs ? {retrievedCount: store.topDocs.length} : ''),
+                    ...(store.topDocs ? {retrievedDocs: store.topDocs.map((el: { metadata: any; }) => el.metadata)} : ''),
                 });
         } catch (error) {
             console.error('Error in chat:', error);

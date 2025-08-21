@@ -12,17 +12,23 @@ import {EmbeddingFactory} from "../factory/embedding.factory";
  */
 export abstract class StoreLoaders {
     protected _collection: Collection<MongoDocument>;
+    protected _vectorCollection: Collection<MongoDocument> | undefined;
     private _topDocs: any;
     private _embeddings: EmbeddingLoaders;
     private _docs: { _id: any; pageContent: string }[] = [];
 
-    protected constructor(collection: Collection<MongoDocument>) {
+    protected constructor(collection: Collection<MongoDocument>, vectorCollection?: Collection<MongoDocument>) {
         this._collection = collection;
+        this._vectorCollection = vectorCollection;
         this._embeddings = EmbeddingFactory.get();
     }
 
     get collection(): Collection<MongoDocument> {
         return this._collection;
+    }
+
+    get vectorCollection(): Collection<MongoDocument> | undefined {
+        return this._vectorCollection;
     }
 
     get topDocs(): any {

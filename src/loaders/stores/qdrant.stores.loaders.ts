@@ -4,8 +4,8 @@ import {QdrantVectorStore} from "@langchain/qdrant";
 import {Collection, Document} from "mongodb";
 import {StoreLoaders} from "../strore.loaders";
 import {EmbeddingFactory} from "../../factory/embedding.factory";
-import {truncate} from "../../helpers/truncate.helpers";
-import {tool} from "@langchain/core/tools";
+import {buildSummary} from "../../helpers/offer.summary.helper";
+import {IOffer} from "../../libs/models/offer.models.libs";
 
 /**
  * QdrantStoresLoaders
@@ -18,9 +18,10 @@ export class QdrantStoresLoaders extends StoreLoaders {
      * Constructor
      * @description This constructor is used to initialize the Qdrant stores
      * @param collection
+     * @param vectorCollection
      */
-    constructor(collection: Collection<Document>) {
-        super(collection);
+    constructor(collection: Collection<Document>, vectorCollection?: Collection<Document>) {
+        super(collection, vectorCollection);
     }
 
     /**
@@ -29,37 +30,28 @@ export class QdrantStoresLoaders extends StoreLoaders {
      * @return {Promise<number>}
      */
     public async prepare(): Promise<number> {
-        const rawDocs = await this.collection.find().toArray();
-        this.embeddings = EmbeddingFactory.get();
+        try{
+            const rawDocs = await this.collection.find().toArray();
+            this.embeddings = EmbeddingFactory.get();
 
-        for (let i = 0; i < rawDocs.length; i++) {
-            const doc = rawDocs[i];
-            const text = [
-                `Offer:`,
-                `name: ${doc.name}`,
-                `description: ${truncate(doc.description || "", 500)}`,
-                `category: ${doc.category}`,
-                `domain: ${doc.domain}`,
-                `pricing: ${doc.pricing}`,
-                `marketplace: ${doc.marketplace}`,
-                `marketplaceUrl: ${doc.marketplaceUrl}`,
-                `url: ${doc.url}`,
-                `provider: ${doc.provider}`,
-                `pricing: ${doc.pricing}`,
-                `termsOfUse: ${doc.termsOfUse}`,
-                `type: ${doc.type}`
-            ].join(" - ");
+            for (let i = 0; i < rawDocs.length; i++) {
+                const doc = rawDocs[i];
+                const text = buildSummary(doc as IOffer);
 
-            this.docs.push({
-                _id: doc._id,
-                pageContent: text,
-                metadata: {
-                    ...doc
-                }
-            });
+                this.docs.push({
+                    _id: doc._id,
+                    pageContent: text,
+                    metadata: {
+                        ...doc
+                    }
+                });
+            }
+
+            return rawDocs.length
+        } catch(error){
+            console.error(error);
+            throw error;
         }
-
-        return rawDocs.length
     }
 
     /**
@@ -81,7 +73,7 @@ export class QdrantStoresLoaders extends StoreLoaders {
             for (let i = 0; i < this.docs.length; i += BATCH_SIZE) {
                 const batch = this.docs.slice(i, i + BATCH_SIZE);
 
-                // Générer les embeddings en parallèle
+                // embedding
                 const embeddedDocs = await Promise.all(
                     batch.map(async (doc: { pageContent: any; metadata: any; }) => {
                         const vector = await embeddings.embedQuery(doc.pageContent);
@@ -93,7 +85,7 @@ export class QdrantStoresLoaders extends StoreLoaders {
                     })
                 );
 
-                // Envoyer vers Qdrant
+                //To Qdrant
                 await QdrantVectorStore.fromDocuments(
                     embeddedDocs,
                     embeddings.getEmbeddingsInterface(),
@@ -109,9 +101,10 @@ export class QdrantStoresLoaders extends StoreLoaders {
             updateDocProgressBar.stop();
 
             Logger.info({message: "✅ Import finished !"});
-        } catch (err) {
+        } catch (error) {
             Logger.error({message: "⛔ Import failed"});
-            console.error(err)
+            console.error(error)
+            throw error;
         }
     }
 
@@ -122,39 +115,26 @@ export class QdrantStoresLoaders extends StoreLoaders {
      * @return {Promise<any>}
      */
     public async getSimilaritySearch(message: string): Promise<any> {
-        Logger.debug({ message: "Connecting to Qdrant..." });
+        try{
+            Logger.debug({ message: "Connecting to Qdrant..." });
 
-        const embeddings = EmbeddingFactory.get();
+            const embeddings = EmbeddingFactory.get();
 
-        const vectorStore = new QdrantVectorStore(embeddings.getEmbeddingsInterface(), {
-            url: process.env.QDRANT_URI,
-            collectionName: process.env.QDRANT_COLLECTION
-        });
+            const vectorStore = new QdrantVectorStore(embeddings.getEmbeddingsInterface(), {
+                url: process.env.QDRANT_URI,
+                collectionName: process.env.QDRANT_COLLECTION
+            });
 
-        Logger.debug({ message: "Qdrant vector search..." });
-        // Recherche des k documents les plus proches
-        const k = 4;
+            const k = 5;
 
-        const topDocs = await vectorStore.similaritySearch(message, k);
+            this.topDocs = await vectorStore.similaritySearch(message, k);
 
-        this.topDocs = topDocs;
-
-        return topDocs
-            .map(doc => [
-                `Offer:`,
-                `name: ${doc.metadata.name}`,
-                `description: ${truncate(doc.metadata.description || "", 500)}`,
-                `category: ${doc.metadata.category}`,
-                `domain: ${doc.metadata.domain}`,
-                `pricing: ${doc.metadata.pricing}`,
-                `marketplace: ${doc.metadata.marketplace}`,
-                `marketplaceUrl: ${doc.metadata.marketplaceUrl}`,
-                `url: ${doc.metadata.url}`,
-                `provider: ${doc.metadata.provider}`,
-                `termsOfUse: ${doc.metadata.termsOfUse}`,
-                `type: ${doc.metadata.type}`
-            ].join(" - "))
-            .join("\n\n---\n\n");
+            return this.topDocs
+                .map((doc: { metadata: unknown; }) => buildSummary(doc.metadata as unknown as IOffer))
+        } catch(error){
+            console.error(error);
+            throw error;
+        }
     }
 
     /**
@@ -164,42 +144,25 @@ export class QdrantStoresLoaders extends StoreLoaders {
      * @return {Promise<any>}
      */
     public async getRetrieverResult(message: string): Promise<any> {
-        Logger.debug({ message: "Connecting to Qdrant..." });
+        try{
+            const embeddings = EmbeddingFactory.get();
 
-        const embeddings = EmbeddingFactory.get();
+            const vectorStore = new QdrantVectorStore(embeddings.getEmbeddingsInterface(), {
+                url: process.env.QDRANT_URI,
+                collectionName: process.env.QDRANT_COLLECTION
+            });
 
-        const vectorStore = new QdrantVectorStore(embeddings.getEmbeddingsInterface(), {
-            url: process.env.QDRANT_URI,
-            collectionName: process.env.QDRANT_COLLECTION
-        });
+            const retriever = vectorStore.asRetriever();
 
-        Logger.debug({ message: "Qdrant vector search..." });
-        // Recherche des k documents les plus proches
-        const k = 4;
+            this.topDocs = await retriever.invoke(message);
 
-        const retriever = vectorStore.asRetriever();
+            if (this.topDocs.length === 0) return '';
 
-        const topDocs = await retriever.invoke(message);
-
-        this.topDocs = topDocs;
-
-        if (topDocs.length === 0) return '';
-
-        return topDocs
-            .map(doc => [
-                `Offer:`,
-                `name: ${doc.metadata.name}`,
-                `description: ${truncate(doc.metadata.description || "", 500)}`,
-                `category: ${doc.metadata.category}`,
-                `domain: ${doc.metadata.domain}`,
-                `pricing: ${doc.metadata.pricing}`,
-                `marketplace: ${doc.metadata.marketplace}`,
-                `marketplaceUrl: ${doc.metadata.marketplaceUrl}`,
-                `url: ${doc.metadata.url}`,
-                `provider: ${doc.metadata.provider}`,
-                `termsOfUse: ${doc.metadata.termsOfUse}`,
-                `type: ${doc.metadata.type}`
-            ].join(" - "))
-            .join("\n\n---\n\n");
+            return this.topDocs
+                .map((doc: { pageContent: any; }) => doc.pageContent)
+        } catch(error){
+            console.error(error);
+            throw error;
+        }
     }
 }

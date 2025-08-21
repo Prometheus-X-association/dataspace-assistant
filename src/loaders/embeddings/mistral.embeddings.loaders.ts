@@ -1,5 +1,6 @@
 import {EmbeddingLoaders} from "../embedding.loaders";
 import {MistralAIEmbeddings} from "@langchain/mistralai";
+import {Embeddings} from "@langchain/core/embeddings";
 
 /**
  * MistralEmbeddingsLoaders
@@ -12,9 +13,11 @@ export class MistralEmbeddingsLoaders extends EmbeddingLoaders{
      * @description This constructor is used to initialize the Mistral embeddings model
      */
     constructor() {
-        super(new MistralAIEmbeddings({
+
+        const model =new MistralAIEmbeddings({
             model: process.env.EMBEDDING_MODEL,
-        }));
+        })
+        super(model);
     }
 
     /**
@@ -24,7 +27,12 @@ export class MistralEmbeddingsLoaders extends EmbeddingLoaders{
      * @return {Promise<number[]>}
      */
     public async embedQuery(message: string): Promise<number[]>{
-        return this.model?.embedQuery(message);
+        try{
+            return this.model?.embedQuery(message);
+        } catch(error){
+            console.error(error);
+            throw error;
+        }
     }
 
     /**
@@ -34,7 +42,12 @@ export class MistralEmbeddingsLoaders extends EmbeddingLoaders{
      * @return {Promise<number[][]>}
      */
     public async embedDocuments(message: string[]): Promise<number[][]>{
-        return this.model?.embedDocuments(message);
+        try{
+            return this.model?.embedDocuments(message);
+        } catch(error){
+            console.error(error);
+            throw error;
+        }
     }
 
     /**
@@ -42,7 +55,7 @@ export class MistralEmbeddingsLoaders extends EmbeddingLoaders{
      * @description This method is used to get the embeddings interface
      * @return {Embeddings}
      */
-    public getEmbeddingsInterface(){
+    public getEmbeddingsInterface(): Embeddings{
         return this.model;
     }
 }

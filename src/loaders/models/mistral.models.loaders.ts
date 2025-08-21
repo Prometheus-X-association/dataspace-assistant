@@ -3,6 +3,7 @@ import {ModelLoaders} from "../model.loaders";
 import {Logger} from "../../libs/loggers";
 import {HumanMessage, SystemMessage} from "@langchain/core/messages";
 import {systemPrompt, userPrompt} from "../../helpers/prompt.helpers";
+import {StoreFactory} from "../../factory/store.factory";
 
 /**
  * Mistral Model Loaders Class
@@ -18,10 +19,16 @@ import {systemPrompt, userPrompt} from "../../helpers/prompt.helpers";
 export class MistralModelsLoaders extends ModelLoaders{
 
     constructor() {
-        super(new ChatMistralAI({
+
+        const model = new ChatMistralAI({
             model: process.env.MODEL,
             temperature: parseInt(process.env.TEMPERATURE ?? '0.2') ,
-        }));
+        });
+
+        super(model);
+
+        this._model = model;
+        this._store = StoreFactory.get();
 
         this.contextLength = this.getModelContextLength(process.env.MODEL || "mistral-medium-2508")
     }
@@ -47,16 +54,21 @@ export class MistralModelsLoaders extends ModelLoaders{
      * @description This method is used to invoke the model using the user message and return the output
      */
     public async invoke(message: any): Promise<string> {
-        const maxChars = Math.floor(this.contextLength * 4 * 0.8);
+        try{
+            const maxChars = Math.floor(this.contextLength * 4 * 0.8);
 
-        if (typeof message === "string" && message.length > maxChars) {
-            message = message.slice(0, maxChars);
+            if (typeof message === "string" && message.length > maxChars) {
+                message = message.slice(0, maxChars);
+            }
+
+            const response = await this.model.invoke(message);
+            Logger.info({ message: `💬 Message Answered.` });
+            return Array.isArray(response.content)? response.content[0].thinking[0].text : response.content?.toString();
+        } catch(error){
+            console.error(error);
+            throw error;
         }
 
-        const response = await this.model.invoke(message);
-        console.log("RESPONSE IN MISTRAL MODEL", JSON.stringify(response.content))
-        Logger.info({ message: `💬 Message Answered.` });
-        return Array.isArray(response.content)? response.content[0].thinking[0].text : response.content?.toString();
     }
 
     /**
@@ -68,13 +80,16 @@ export class MistralModelsLoaders extends ModelLoaders{
      * @description This method is used to use the model as a RAG and return the output of the model as a string
      */
     public async useRAG(message: any, system: number, user: number): Promise<string>{
-
-        const contextTexts = await this.store.getRetrieverResult(message);
-
-        return await this._model.invoke([
-            new SystemMessage(systemPrompt(system)),
-            new HumanMessage(userPrompt(contextTexts, message, user))
-        ]);
+        try {
+            const contextTexts = await this.store.getRetrieverResult(message);
+            return await this.invoke([
+                new SystemMessage(systemPrompt(system)),
+                new HumanMessage(userPrompt(contextTexts, message, user))
+            ]);
+        } catch(error){
+            console.error(error)
+            throw error;
+        }
     }
 
     /**
@@ -86,12 +101,16 @@ export class MistralModelsLoaders extends ModelLoaders{
      * @description This method is used to use the model as an Agent and return the output of the model as a string
      */
     public async useAgent(message: any, system: number, user: number): Promise<string>{
+        try{
+            const contextTexts = await this.store.getRetrieverResult(message);
 
-        const contextTexts = await this.store.getRetrieverResult(message);
-
-        return await this._model.invoke([
-            new SystemMessage(systemPrompt(system)),
-            new HumanMessage(userPrompt(contextTexts, message, user))
-        ]);
+            return await this.invoke([
+                new SystemMessage(systemPrompt(system)),
+                new HumanMessage(userPrompt(contextTexts, message, user))
+            ]);
+        } catch(error){
+            console.error(error)
+            throw error;
+        }
     }
 }

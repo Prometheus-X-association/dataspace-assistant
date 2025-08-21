@@ -12,11 +12,16 @@ import {StoreFactory} from "../../factory/store.factory";
  */
 export const embedding = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try{
+        //Get the store factory
         const store = StoreFactory.get();
+
+        //prepare the collection by creating a summary of each document
         const docs = await store.prepare();
 
+        //response
         res.status(200).json({total_docs: docs});
 
+        //embed the summary and store it in database
         await store.store();
 
     } catch(err){

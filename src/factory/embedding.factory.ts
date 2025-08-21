@@ -18,7 +18,7 @@ export class EmbeddingFactory {
     static init(): EmbeddingLoaders {
         if (!this.instance) {
             switch(process.env.EMBEDDING_MODEL){
-                case 'mxbai-embed-large': {
+                case 'mxbai-embed-large': case 'nomic-embed-text': {
                     Logger.debug({ message: `Using OllamaEmbeddingsLoaders with model ${process.env.EMBEDDING_MODEL}👨🏻‍💻` })
                     this.instance = new OllamaEmbeddingsLoaders();
                     break;

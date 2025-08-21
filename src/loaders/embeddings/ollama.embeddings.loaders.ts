@@ -1,5 +1,6 @@
 import {OllamaEmbeddings} from "@langchain/ollama";
 import {EmbeddingLoaders} from "../embedding.loaders";
+import {Embeddings} from "@langchain/core/embeddings";
 
 /**
  * OllamaEmbeddingsLoaders
@@ -25,7 +26,12 @@ export class OllamaEmbeddingsLoaders extends EmbeddingLoaders{
      * @return {Promise<number[]>}
      */
     public async embedQuery(message: string): Promise<number[]>{
-        return this.model?.embedQuery(message);
+        try{
+            return this.model?.embedQuery(message);
+        } catch(error){
+            console.error(error);
+            throw error;
+        }
     }
 
     /**
@@ -35,7 +41,12 @@ export class OllamaEmbeddingsLoaders extends EmbeddingLoaders{
      * @return {Promise<number[][]>}
      */
     public async embedDocuments(message: string[]): Promise<number[][]>{
-        return this.model?.embedDocuments(message);
+        try{
+            return this.model?.embedDocuments(message);
+        } catch(error){
+            console.error(error);
+            throw error;
+        }
     }
 
     /**
@@ -43,7 +54,7 @@ export class OllamaEmbeddingsLoaders extends EmbeddingLoaders{
      * @description This method is used to get the embeddings interface
      * @return {Embeddings}
      */
-    public getEmbeddingsInterface(){
+    public getEmbeddingsInterface(): Embeddings{
         return this.model;
     }
 }

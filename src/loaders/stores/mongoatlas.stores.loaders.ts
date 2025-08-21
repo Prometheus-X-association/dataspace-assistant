@@ -1,10 +1,11 @@
 import { Logger } from "../../libs/loggers";
 import { ProgressBarHelpers } from "../../helpers/progress-bar.helpers";
-import { truncate } from "../../helpers/truncate.helpers";
 import { MongoDBAtlasVectorSearch } from "@langchain/mongodb";
 import { Collection, Document } from "mongodb";
 import { StoreLoaders } from "../strore.loaders";
 import { EmbeddingFactory } from "../../factory/embedding.factory";
+import {buildSummary} from "../../helpers/offer.summary.helper";
+import {IOffer} from "../../libs/models/offer.models.libs";
 
 /**
  * Mongo Atlas Stores Loaders Class
@@ -20,45 +21,40 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
      * Constructor
      * @description This constructor is used to initialize the Mongo Atlas stores
      * @param collection
+     * @param vectorCollection
      */
-    constructor(collection: Collection<Document>) {
-        super(collection);
+    constructor(collection: Collection<Document>, vectorCollection?: Collection<Document>) {
+        super(collection, vectorCollection);
     }
 
     /**
      * Prepare the data
-     * @description This method is used to prepare the data
+     * @description This method is used to prepare the data from the COLLECTION
      * @return {Promise<number>}
      */
     public async prepare(): Promise<number>{
-        const rawDocs = await this.collection.find().toArray();
-        this.embeddings = EmbeddingFactory.get();
+        try{
+            const rawDocs = await this.collection.find().toArray();
+            this.embeddings = EmbeddingFactory.get();
 
-        for (let i = 0; i < rawDocs.length; i++) {
-            const doc = rawDocs[i];
-            const text = [
-                `Offer:`,
-                `name: ${doc.name}`,
-                `description: ${truncate(doc.description || "", 500)}`,
-                `category: ${doc.category}`,
-                `domain: ${doc.domain}`,
-                `pricing: ${doc.pricing}`,
-                `marketplace: ${doc.marketplace}`,
-                `marketplaceUrl: ${doc.marketplaceUrl}`,
-                `url: ${doc.url}`,
-                `provider: ${doc.provider}`,
-                `pricing: ${doc.pricing}`,
-                `termsOfUse: ${doc.termsOfUse}`,
-                `type: ${doc.type}`
-            ].join(" - ");
+            for (let i = 0; i < rawDocs.length; i++) {
+                const doc = rawDocs[i];
+                const text = buildSummary(doc as IOffer);
 
-            this.docs.push({
-                _id: doc._id,
-                pageContent: text,
-            });
+                this.docs.push({
+                    _id: doc._id,
+                    pageContent: text,
+                    metadata: {
+                        ...doc
+                    }
+                });
+            }
+
+            return rawDocs.length
+        } catch(error){
+            console.error(error);
+            throw error;
         }
-
-        return rawDocs.length
     }
 
     /**
@@ -69,7 +65,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
         try {
             const totalBatches = Math.ceil(this.docs.length / 100);
 
-            Logger.debug({ message: "▶️ Import starting..." });
+            Logger.debug({ message: `▶️ Import starting in collection ${this.vectorCollection?.collectionName || this.collection.collectionName}...` });
 
             const updateDocProgressBar = new ProgressBarHelpers(
                 "Update MongoAtlas Embedding",
@@ -80,25 +76,38 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
                 const batch = this.docs.slice(i, i + 100);
 
                 const vectors = await this.embeddings.embedDocuments(
-                    batch.map((doc: { pageContent: any; }) => truncate(doc.pageContent || "", 1024))
+                    batch.map((doc: { pageContent: any; }) => doc.pageContent)
                 );
 
-                const bulkOps = batch.map((doc: { _id: any; }, idx: string | number) => ({
-                    updateOne: {
-                        filter: { _id: doc._id },
-                        update: { $set: { embedding: vectors[idx] } }
-                    }
-                }));
+                if(this.vectorCollection){
+                    const bulkOps = batch.map((doc: { _id: any; pageContent: string; metadata: object; }, idx: string | number) => ({
+                        updateOne: {
+                            filter: { _id: doc._id },
+                            update: { $set: { embedding: vectors[idx], pageContent: doc.pageContent , ...doc.metadata } },
+                            upsert: true,
+                        },
+                    }));
+                    await this.vectorCollection.bulkWrite(bulkOps);
+                } else {
+                    const bulkOps = batch.map((doc: { _id: any; pageContent: string; metadata: object; }, idx: string | number) => ({
+                        updateOne: {
+                            filter: { _id: doc._id },
+                            update: { $set: { embedding: vectors[idx], pageContent: doc.pageContent } },
+                            upsert: true,
+                        },
+                    }));
+                    await this.collection.bulkWrite(bulkOps);
+                }
 
-                await this.collection.bulkWrite(bulkOps);
                 updateDocProgressBar.update();
             }
 
             updateDocProgressBar.stop();
             Logger.info({ message: "✅ Import finished !" });
-        } catch (err) {
+        } catch (error) {
             Logger.error({ message: "⛔ Import failed" });
-            console.error(err);
+            console.error(error);
+            throw error;
         }
     }
 
@@ -110,15 +119,13 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
      */
     public async getRetrieverResult(message: string): Promise<any> {
         try {
-            Logger.log({ message: "Connecting to MongoDB Atlas Vector Search..." });
-
             const embeddings = EmbeddingFactory.get();
 
             const vectorStore = new MongoDBAtlasVectorSearch(
                 embeddings.getEmbeddingsInterface(),
                 {
-                    collection: this.collection,
-                    indexName: "embedding",
+                    collection: this.vectorCollection || this.collection,
+                    indexName: process.env.EMBEDDING_INDEX_NAME || "embedding",
                     textKey: "pageContent",
                     embeddingKey: "embedding",
                 }
@@ -126,31 +133,16 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
 
             const retriever = vectorStore.asRetriever();
 
-            const topDocs = await retriever.invoke(message);
+            this.topDocs = await retriever.invoke(message);
 
-            this.topDocs = topDocs;
+            if (this.topDocs.length === 0) return '';
 
-            if (topDocs.length === 0) return '';
-
-            return topDocs
-                .map(doc => [
-                    `Offer:`,
-                    `name: ${doc.metadata.name}`,
-                    `description: ${truncate(doc.metadata.description || "", 500)}`,
-                    `category: ${doc.metadata.category}`,
-                    `domain: ${doc.metadata.domain}`,
-                    `pricing: ${doc.metadata.pricing}`,
-                    `marketplace: ${doc.metadata.marketplace}`,
-                    `marketplaceUrl: ${doc.metadata.marketplaceUrl}`,
-                    `url: ${doc.metadata.url}`,
-                    `provider: ${doc.metadata.provider}`,
-                    `termsOfUse: ${doc.metadata.termsOfUse}`,
-                    `type: ${doc.metadata.type}`
-                ].join(" - "))
-                .join("\n\n---\n\n");
-        } catch (err) {
+            return this.topDocs
+                .map((doc: { pageContent: any; }) => doc.pageContent)
+        } catch (error) {
             Logger.error({ message: "⛔ Retrieving failed" });
-            console.error(err);
+            console.error(error);
+            throw error;
         }
     }
 
@@ -169,7 +161,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
             const vectorStore = new MongoDBAtlasVectorSearch(
                 embeddings.getEmbeddingsInterface(),
                 {
-                    collection: this.collection,
+                    collection: this.vectorCollection || this.collection,
                     indexName: "embedding",
                     textKey: "pageContent",
                     embeddingKey: "embedding",
@@ -178,29 +170,14 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
 
             const k = 4;
 
-            const topDocs = await vectorStore.similaritySearch(message, k);
+            this.topDocs = await vectorStore.similaritySearch(message, k);
 
-            this.topDocs = topDocs;
-
-            return topDocs
-                .map(doc => [
-                    `Offer:`,
-                    `name: ${doc.metadata.name}`,
-                    `description: ${truncate(doc.metadata.description || "", 500)}`,
-                    `category: ${doc.metadata.category}`,
-                    `domain: ${doc.metadata.domain}`,
-                    `pricing: ${doc.metadata.pricing}`,
-                    `marketplace: ${doc.metadata.marketplace}`,
-                    `marketplaceUrl: ${doc.metadata.marketplaceUrl}`,
-                    `url: ${doc.metadata.url}`,
-                    `provider: ${doc.metadata.provider}`,
-                    `termsOfUse: ${doc.metadata.termsOfUse}`,
-                    `type: ${doc.metadata.type}`
-                ].join(" - "))
-                .join("\n\n---\n\n");
-        } catch (err) {
+            return this.topDocs
+                .map((doc: { metadata: unknown; }) => buildSummary(doc.metadata as unknown as IOffer))
+        } catch (error) {
             Logger.error({ message: "⛔ Retrieving failed" });
-            console.error(err);
+            console.error(error);
+            throw error;
         }
     }
 }

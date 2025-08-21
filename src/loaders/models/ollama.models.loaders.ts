@@ -43,32 +43,46 @@ export class OllamaModelsLoaders extends ModelLoaders{
      * @return {Promise<string>}
      */
     public async invoke(message: any): Promise<string> {
-        const response = await this.model.invoke(message)
-        Logger.info({ message: `💬 Message Answered.` });
-        console.log(response.text)
-        return response.text
+        try{
+            const response = await this.model.invoke(message)
+            Logger.info({ message: `💬 Message Answered.` });
+            return response.text
+        } catch(error){
+            console.error(error);
+            throw error;
+        }
     }
 
     /**
      * Use the model as a RAG and return the output
      * @description This method is used to use the model as a RAG and return the output
      * @param message
+     * @param system
+     * @param user
      * @return {Promise<string>}
      */
     public async useRAG(message: any, system: number, user: number): Promise<string>{
-        Logger.log({ message: "Processing message through the Mongo Atlas RAG" });
-        const contextTexts = await this.store.getRetrieverResult(message);
+        try{
+            Logger.log({ message: "Processing message through the Mongo Atlas RAG" });
+            const contextTexts = await this.store.getRetrieverResult(message);
 
-        return await this.invoke([
-            new SystemMessage(systemPrompt(system)),
-            new HumanMessage(userPrompt(contextTexts, message, user))
-        ]);
+            return await this.invoke([
+                new SystemMessage(systemPrompt(system)),
+                new HumanMessage(userPrompt(contextTexts, message, user))
+            ]);
+        } catch(error){
+            console.error(error);
+            throw error;
+        }
     }
 
     /**
      * Use the model as an Agent and return the output
      * @description This method is used to use the model as an Agent and return the output
      * @param message
+     * @param system
+     * @param user
+     * @param threadId
      * @return {Promise<string>}
      */
     public async useAgent(message: any, system: number, user: number, threadId?: string): Promise<string | undefined>{
@@ -143,7 +157,7 @@ export class OllamaModelsLoaders extends ModelLoaders{
                 .addConditionalEdges("agent", shouldContinue)
                 .addEdge("tools", "agent");
 
-            const client = await getMongodbConnection()
+            const client = await getMongodbConnection(process.env.MONGODB_URI ?? "")
 
             const checkpointer = new MongoDBSaver({client, dbName: process.env.DB});
 
@@ -157,9 +171,10 @@ export class OllamaModelsLoaders extends ModelLoaders{
             );
 
             return `${finalState.messages[finalState.messages.length - 1].content ?? finalState.messages[finalState.messages.length - 1]}`;
-        } catch (err) {
+        } catch (error) {
             Logger.error({ message: "⛔ Retrieving failed" });
-            console.error(err);
+            console.error(error);
+            throw error;
         }
     }
 

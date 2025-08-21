@@ -15,18 +15,19 @@ export class StoreFactory {
      * Initialize
      * @description This method is used to initialize the store
      * @param collection
+     * @param vectorCollection
      * @return {StoreLoaders}
      */
-    static init(collection: Collection<Document>): StoreLoaders {
+    static init(collection: Collection<Document>, vectorCollection?: Collection<Document>): StoreLoaders {
         if (!this.instance) {
             switch (process.env.STORE) {
                 case "mongoatlas":
                     Logger.debug({ message: `Using MongoDBAtlas Store🛢` });
-                    this.instance = new MongoatlasStoresLoaders(collection);
+                    this.instance = new MongoatlasStoresLoaders(collection, vectorCollection);
                     break;
                 case "qdrant":
                     Logger.debug({ message: `Using Qdrant Store🛢` });
-                    this.instance = new QdrantStoresLoaders(collection);
+                    this.instance = new QdrantStoresLoaders(collection, vectorCollection);
                     break;
                 default:
                     throw new Error(`Unknown store type: ${process.env.STORE}`);

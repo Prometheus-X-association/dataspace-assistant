@@ -19,7 +19,7 @@ export class ModelFactory {
     static init(): ModelLoaders {
         if (!this.instance) {
             switch(process.env.MODEL){
-                case 'llama3.1': case 'llama3.2': case 'gpt-oss': case 'deepseek-r1': case 'gemma3': {
+                case 'llama3.1': case 'llama3.2': case 'gpt-oss': case 'deepseek-r1': case 'gemma3': case 'qwen3': case 'mistral': {
                     Logger.debug({ message: `Using OllamaModelsLoaders with model ${process.env.MODEL}👾` })
                     this.instance = new OllamaModelsLoaders();
                     break;

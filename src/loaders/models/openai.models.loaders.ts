@@ -3,6 +3,7 @@ import {ModelLoaders} from "../model.loaders";
 import {Logger} from "../../libs/loggers";
 import {HumanMessage, SystemMessage} from "@langchain/core/messages";
 import {systemPrompt, userPrompt} from "../../helpers/prompt.helpers";
+import {StoreFactory} from "../../factory/store.factory";
 
 /**
  * OpenAI Model Loaders Class
@@ -18,11 +19,16 @@ export class OpenaiModelsLoaders extends ModelLoaders{
      * @description This constructor is used to initialize the OpenAI model
      */
     constructor() {
-        super(new ChatOpenAI({
-            modelName: process.env.MODEL, // Ex: "gpt-4o-mini"
+        const model = new ChatOpenAI({
+            model: process.env.MODEL, // Ex: "gpt-4o-mini"
             temperature: parseInt(process.env.TEMPERATURE ?? '0.2') ,
             openAIApiKey: process.env.OPENAI_API_KEY
-        }));
+        });
+
+        super(model);
+
+        this._model = model;
+        this._store = StoreFactory.get();
 
         this.contextLength = this.getModelContextLength(process.env.MODEL || "gpt-4o-mini")
     }
@@ -50,46 +56,63 @@ export class OpenaiModelsLoaders extends ModelLoaders{
      * @return {Promise<string>}
      */
     public async invoke(message: any): Promise<string> {
-        const maxChars = Math.floor(this.contextLength * 4 * 0.8);
+        try{
+            const maxChars = Math.floor(this.contextLength * 4 * 0.8);
 
-        if (typeof message === "string" && message.length > maxChars) {
-            message = message.slice(0, maxChars);
+            if (typeof message === "string" && message.length > maxChars) {
+                message = message.slice(0, maxChars);
+            }
+
+            const response = await this.model.invoke(message);
+            Logger.info({ message: `💬 Message Answered.` });
+            return response.content?.toString() || "";
+        } catch(error){
+            console.error(error);
+            throw error;
         }
-
-        const response = await this.model.invoke(message);
-        Logger.info({ message: `💬 Message Answered.` });
-        return response.content?.toString() || "";
     }
 
     /**
      * Use the model as a RAG and return the output
      * @description This method is used to use the model as a RAG and return the output
      * @param message
+     * @param system
+     * @param user
      * @return {Promise<string>}
      */
     public async useRAG(message: any, system: number, user: number): Promise<string>{
+        try{
+            const contextTexts = await this.store.getRetrieverResult(message);
 
-        const contextTexts = await this.store.getRetrieverResult(message);
-
-        return await this._model.invoke([
-            new SystemMessage(systemPrompt(system)),
-            new HumanMessage(userPrompt(contextTexts, message, user))
-        ]);
+            return await this._model.invoke([
+                new SystemMessage(systemPrompt(system)),
+                new HumanMessage(userPrompt(contextTexts, message, user))
+            ]);
+        } catch(error){
+            console.error(error);
+            throw error;
+        }
     }
 
     /**
      * Use the model as an Agent and return the output
      * @description This method is used to use the model as an Agent and return the output
      * @param message
+     * @param system
+     * @param user
      * @return {Promise<string>}
      */
     public async useAgent(message: any, system: number, user: number): Promise<string>{
+        try{
+            const contextTexts = await this.store.getRetrieverResult(message);
 
-        const contextTexts = await this.store.getRetrieverResult(message);
-
-        return await this._model.invoke([
-            new SystemMessage(systemPrompt(system)),
-            new HumanMessage(userPrompt(contextTexts, message, user))
-        ]);
+            return await this._model.invoke([
+                new SystemMessage(systemPrompt(system)),
+                new HumanMessage(userPrompt(contextTexts, message, user))
+            ]);
+        } catch(error){
+            console.error(error);
+            throw error;
+        }
     }
 }
