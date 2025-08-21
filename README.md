@@ -74,6 +74,56 @@ ADMIN_KEY=admin_key #TO PROTECT THE EMBEDDING ROUTE
 cp .env.sample .env
 ```
 
+### Mongodb Atlas configuration
+
+The env variable allow you to choose where to store the vector:
+
+#### Store the embedding in the same collection of the offers
+```dotenv
+#DB
+MONGODB_URI=mongodb+srv://user:pasword@cluster.address.mongodb.net?retryWrites=true&w=majority
+DB=synthesis
+COLLECTION=offers
+VECTOR_URI=
+VECTOR_DB=
+VECTOR_COLLECTION=
+```
+
+#### Store the embedding in a collection named offers_vector
+```dotenv
+#DB
+MONGODB_URI=mongodb+srv://user:pasword@cluster.address.mongodb.net?retryWrites=true&w=majority
+DB=synthesis
+COLLECTION=offers
+VECTOR_URI=
+VECTOR_DB=
+VECTOR_COLLECTION=offers_vector
+```
+
+#### Store the embedding in a database named vector in a collection named offers_vector
+```dotenv
+#DB
+MONGODB_URI=mongodb+srv://user:pasword@cluster.address.mongodb.net?retryWrites=true&w=majority
+DB=synthesis
+COLLECTION=offers
+VECTOR_URI=
+VECTOR_DB=vector
+VECTOR_COLLECTION=offers_vector
+```
+
+
+#### Store the embedding using another connection in a database named vector in a collection named offers_vector
+```dotenv
+#DB
+MONGODB_URI=mongodb+srv://user:pasword@cluster.address.mongodb.net?retryWrites=true&w=majority
+DB=synthesis
+COLLECTION=offers
+VECTOR_URI=mongodb+srv://user:pasword@cluster1.address.mongodb.net?retryWrites=true&w=majority
+VECTOR_DB=vector
+VECTOR_COLLECTION=offers_vector
+```
+
+
 ## 🐳 Docker
 
 From root directory
@@ -217,12 +267,12 @@ Once the embedding has been run the `/chat` routes can be used.
 
 #### Query Parameters
 
-| Param    | Type    | Values          | Mandatory | Description                                                                                                             |
-|----------|---------|-----------------|-----------|-------------------------------------------------------------------------------------------------------------------------|
-| `type`   | string  | `rag`, `agent`  | Yes       | Defined mode of definition of the response. `rag` activate the Retrieval-Augmented Generation, `agent` use a LLM agent. |
-| `user`   | number  | `0`, `1`        | No        | Allow to select a specific user prompt.                                                                                 |
-| `result` | boolean | `true`, `false` | No        | If `true`, return the best results                                                                                      |
-| `system` | boolean | `0`, `1`        | No        | Allow to select a specific system prompt.                                                                               |
+| Param    | Type    | Values          | Mandatory         | Description                                                                                                             |
+|----------|---------|-----------------|-------------------|-------------------------------------------------------------------------------------------------------------------------|
+| `type`   | string  | `rag`, `agent`  | Yes               | Defined mode of definition of the response. `rag` activate the Retrieval-Augmented Generation, `agent` use a LLM agent. |
+| `user`   | number  | `0`, `1`        | No (0 by default) | Allow to select a specific user prompt. `0`: English, `1`: French                                                       |
+| `result` | boolean | `true`, `false` | No                | If `true`, return the best results                                                                                      |
+| `system` | boolean | `0`, `1`, `2`   | No (0 by default) | Allow to select a specific system prompt.`0`: Agent optimized, `1`: RAG optimized, `2`: Short Answer RAG optimized      |
 
 
 ### Body Params — `/v1/chat`
@@ -237,86 +287,74 @@ Once the embedding has been run the `/chat` routes can be used.
 
 ```json
 {
-    "response": "Based on the context, the following offers can be used for education purposes:\n\n1. Match learner skills\n2. Free educational services integration\n3. Teacher Avatar \n4. Karriereassist Service",
-    "retrieved_count": 4,
-    "retrieved_docs": [
-        {
-            "pageContent": "name: Match learner skills - description: Curriculum Vitae from Edunao customers on Moodle LMS - category: professional experience - domain: Education - pricing: 0 - provider: EDUNAO - type: Service",
-            "metadata": {
-                "_id": "683d6123280d50d6c86e013a",
-                "marketplace": "VisionsTrust",
-                "marketplaceUrl": "https://visionstrust.com",
-                "category": "professional experience",
-                "domain": "Education",
-                "name": "Match learner skills",
-                "description": "Curriculum Vitae from Edunao customers on Moodle LMS",
-                "type": "Service",
-                "provider": "EDUNAO",
-                "url": "https://visionstrust.com/catalog/offers/67c067d9c92ccf4328ebf30a",
-                "pricing": "0",
-                "termsOfUse": "",
-                "createdAt": "2025-06-02T08:30:27.080Z",
-                "updatedAt": "2025-06-02T08:30:27.080Z"
-            }
-        },
-        {
-            "pageContent": "name: Free educational services integration - description: Integration of free services on the Ikigai platform - category: learning analytics - domain: Education - pricing: 0 - provider: Games for Citizens - type: Service",
-            "metadata": {
-                "_id": "683d6122280d50d6c86e00ea",
-                "marketplace": "VisionsTrust",
-                "marketplaceUrl": "https://visionstrust.com",
-                "category": "learning analytics",
-                "domain": "Education",
-                "name": "Free educational services integration",
-                "description": "Integration of free services on the Ikigai platform",
-                "type": "Service",
-                "provider": "Games for Citizens",
-                "url": "https://visionstrust.com/catalog/offers/65aa65934dbbec41d021b35d",
-                "pricing": "0",
-                "termsOfUse": "",
-                "createdAt": "2025-06-02T08:30:27.077Z",
-                "updatedAt": "2025-06-02T08:30:27.077Z"
-            }
-        },
-        {
-            "pageContent": "name: Teacher Avatar - description: Learning content explained in an understandable way - category: develop potential - domain: Education - pricing: 1000 - provider: Ventr - type: Service",
-            "metadata": {
-                "_id": "683d6122280d50d6c86e00a7",
-                "marketplace": "VisionsTrust",
-                "marketplaceUrl": "https://visionstrust.com",
-                "category": "develop potential",
-                "domain": "Education",
-                "name": "Teacher Avatar",
-                "description": "Learning content explained in an understandable way",
-                "type": "Service",
-                "provider": "Ventr",
-                "url": "https://visionstrust.com/catalog/offers/656dfb40282d47cfa6b66fd5",
-                "pricing": "1000",
-                "termsOfUse": "",
-                "createdAt": "2025-06-02T08:30:27.075Z",
-                "updatedAt": "2025-06-02T08:30:27.075Z"
-            }
-        },
-        {
-            "pageContent": "name: Karriereassist Service - description: Our service, aims to help you find your dream job. - category: skills matching - domain: Education - pricing: 1000 - provider: Schülerkarriere GmbH - type: Service",
-            "metadata": {
-                "_id": "683d6122280d50d6c86e00a9",
-                "marketplace": "VisionsTrust",
-                "marketplaceUrl": "https://visionstrust.com",
-                "category": "skills matching",
-                "domain": "Education",
-                "name": "Karriereassist Service",
-                "description": "Our service, aims to help you find your dream job.",
-                "type": "Service",
-                "provider": "Schülerkarriere GmbH",
-                "url": "https://visionstrust.com/catalog/offers/656dfb40282d47cfa6b66fe6",
-                "pricing": "1000",
-                "termsOfUse": "",
-                "createdAt": "2025-06-02T08:30:27.075Z",
-                "updatedAt": "2025-06-02T08:30:27.075Z"
-            }
-        }
-    ]
+  "response": "Here are the **free** offers for **education purposes** available on the **VisionsTrust** marketplace:\n\n1. **[Free educational services integration](https://visionstrust.com/catalog/offers/65aa65934dbbec41d021b35d)** – Integration of free educational services on the Ikigai platform by *Games for Citizens*.\n2. **[Palm Free](https://visionstrust.com/catalog/offers/65c2349de92b7a9cdfa2a7f4)** – AI-powered competency framework and job description tools for SMEs/startups by *Palm*.\n3. **[Digital training offers in France](https://visionstrust.com/catalog/offers/656dfb40282d47cfa6b66fdf)** – Monthly updated dataset of digital training programs by *Grande Ecole du Numérique (GEN)*.\n4. **[Hobbies](https://visionstrust.com/catalog/offers/656dfb3f282d47cfa6b66db3)** – Educational hobby-related content by *OpenClassrooms*.",
+  "retrievedCount": 4,
+  "retrievedDocs": [
+    {
+      "_id": "683d6122280d50d6c86e00ea",
+      "category": "learning analytics",
+      "createdAt": "2025-06-02T08:30:27.077Z",
+      "description": "Integration of free services on the Ikigai platform",
+      "domain": "Education",
+      "marketplace": "VisionsTrust",
+      "marketplaceUrl": "https://visionstrust.com",
+      "name": "Free educational services integration",
+      "pricing": "0",
+      "provider": "Games for Citizens",
+      "termsOfUse": "",
+      "type": "Service",
+      "updatedAt": "2025-06-02T08:30:27.077Z",
+      "url": "https://visionstrust.com/catalog/offers/65aa65934dbbec41d021b35d"
+    },
+    {
+      "_id": "683d6122280d50d6c86e00f6",
+      "category": "skills forecasting",
+      "createdAt": "2025-06-02T08:30:27.077Z",
+      "description": "The Palm Free Plan empowers teams to build a competency framework and generate job descriptions at no cost, offering SMEs and startups access to powerful AI tools previously available only to large corporations. It simplifies the creation of a skill repository and job descriptions, enhancing team potential without financial investment. This plan is ideal for small teams and startups beginning their talent management journey, providing a foundation for a more robust talent management system. With the Palm Free Plan, businesses can easily map out competencies and identify team needs, improving productivity and decision-making with AI-supported insights​​.",
+      "domain": "Education",
+      "marketplace": "VisionsTrust",
+      "marketplaceUrl": "https://visionstrust.com",
+      "name": "Palm Free",
+      "pricing": "0",
+      "provider": "Palm",
+      "termsOfUse": "",
+      "type": "Service",
+      "updatedAt": "2025-06-02T08:30:27.077Z",
+      "url": "https://visionstrust.com/catalog/offers/65c2349de92b7a9cdfa2a7f4"
+    },
+    {
+      "_id": "683d6122280d50d6c86e00ae",
+      "category": "training offers",
+      "createdAt": "2025-06-02T08:30:27.075Z",
+      "description": "This dataset is monthly updated and the AI and algorithms used to identify the digital training offers are in constant evolution to get better results.",
+      "domain": "Education",
+      "marketplace": "VisionsTrust",
+      "marketplaceUrl": "https://visionstrust.com",
+      "name": "Digital training offers in France",
+      "pricing": "0",
+      "provider": "Grande Ecole du Numérique (GEN)",
+      "termsOfUse": "",
+      "type": "Service",
+      "updatedAt": "2025-06-02T08:30:27.075Z",
+      "url": "https://visionstrust.com/catalog/offers/656dfb40282d47cfa6b66fdf"
+    },
+    {
+      "_id": "683d6122280d50d6c86e0072",
+      "category": "hobbies",
+      "createdAt": "2025-06-02T08:30:27.068Z",
+      "description": "Hobbies",
+      "domain": "Education",
+      "marketplace": "VisionsTrust",
+      "marketplaceUrl": "https://visionstrust.com",
+      "name": "Hobbies",
+      "pricing": "0",
+      "provider": "OpenClassrooms",
+      "termsOfUse": "",
+      "type": "Service",
+      "updatedAt": "2025-06-02T08:30:27.068Z",
+      "url": "https://visionstrust.com/catalog/offers/656dfb3f282d47cfa6b66db3"
+    }
+  ]
 }
 ```
 ```json
@@ -364,8 +402,8 @@ pnpm generate-swagger
 * [X] Update error in README.md
 * [x] Merge routes
 * [ ] Add offers model
-* [ ] Split embedding Logic
-* [ ] Add models support
+* [x] Split embedding Logic
+* [x] Add models support
 * [x] Add embedding support
 * [ ] Update .env
 * [ ] Tests
