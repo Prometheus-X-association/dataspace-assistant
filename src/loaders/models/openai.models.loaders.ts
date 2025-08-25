@@ -84,7 +84,7 @@ export class OpenaiModelsLoaders extends ModelLoaders{
         try{
             const contextTexts = await this.store.getRetrieverResult(message);
 
-            return await this._model.invoke([
+            return await this.invoke([
                 new SystemMessage(systemPrompt(system)),
                 new HumanMessage(userPrompt(contextTexts, message, user))
             ]);
@@ -106,7 +106,7 @@ export class OpenaiModelsLoaders extends ModelLoaders{
         try{
             const contextTexts = await this.store.getRetrieverResult(message);
 
-            return await this._model.invoke([
+            return await this.invoke([
                 new SystemMessage(systemPrompt(system)),
                 new HumanMessage(userPrompt(contextTexts, message, user))
             ]);

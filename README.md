@@ -6,17 +6,18 @@
 * [x] [Node LTS](https://nodejs.org/fr)
 * [x] Mongodb
 * [x] [Mongodb atlas](https://www.mongodb.com/docs/atlas/atlas-vector-search/vector-search-overview/#atlas-vector-search-indexes) or [Qdrant](https://qdrant.tech/documentation/)
-* [x] Local [Ollama](https://ollama.com/) or [OpenAI](https://platform.openai.com/api-keys) API Key or MistralAI API Key
+* [x] Local [Ollama](https://ollama.com/) , local [Llama.cpp](https://github.com/ggml-org/llama.cpp), [OpenAI](https://platform.openai.com/api-keys) API Key or [MistralAI API Key](https://console.mistral.ai/api-keys)
 * [ ] (optional) Docker
 * [ ] (optional) Docker compose
 
 ## Supported Models
 
-| Provider       | Models                                                                         | Prerequisites                                                                                   |
-|----------------|--------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
-| **Ollama**     | `llama3.1`, `llama3.2`, `gpt-oss`, `deepseek-r1`, `gemma3`, `qwen3`, `mistral` | Ollama must be installed locally, and the corresponding model pulled via `ollama pull <model>`. |
-| **OpenAI**     | `gpt-3.5-turbo`, `gpt-4-turbo `, `gpt-4o`, `gpt-4o-mini`                       | An OpenAI account and API key (`OPENAI_API_KEY`) are required.                                  |
+| Provider      | Models                                                                         | Prerequisites                                                                                   |
+|---------------|--------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
+| **Ollama**    | `llama3.1`, `llama3.2`, `gpt-oss`, `deepseek-r1`, `gemma3`, `qwen3`, `mistral` | Ollama must be installed locally, and the corresponding model pulled via `ollama pull <model>`. |
+| **OpenAI**    | `gpt-3.5-turbo`, `gpt-4-turbo `, `gpt-4o`, `gpt-4o-mini`                       | An OpenAI account and API key (`OPENAI_API_KEY`) are required.                                  |
 | **Mistral AI** | `magistral-medium-2507`, `mistral-medium-2508`                                 | A Mistral AI account and API key (`MISTRAL_API_KEY`) are required.                              |
+| **llama.cpp** | `any GGUF file `                                                               | Llama server running                                                                            |
 
 ## Supported Embedding Models
 
@@ -35,8 +36,8 @@ PORT=3000 #PORT
 ASSISTANT_IDENTIFIER=assistant1 #Allow to identify the assistant who respond in headers
 
 #LLM MODEL
-MODEL_URL=http://localhost:11434 #MODEL URL FOR LOCAL USE WITH OLLAMA
-MODEL=llama3.1 #MODEL USED llama3.1 | llama3.2 | gpt-4o-mini | gpt-4o | gpt-4-turbo | gpt-3.5-turbo | magistral-medium-2507 | mistral-medium-2508
+MODEL_URL=http://localhost:11434 #MODEL URL FOR LOCAL USE WITH OLLAMA OR LLAMA-SERVER
+MODEL=llama3.1 #MODEL USED llama3.1 | llama3.2 | gpt-4o-mini | gpt-4o | gpt-4-turbo | gpt-3.5-turbo | magistral-medium-2507 | mistral-medium-2508 | GGUF model
 TEMPERATURE=0.5 #Temperature of the model
 
 #STORE
@@ -373,7 +374,7 @@ Once the embedding has been run the `/chat` routes can be used.
 
 ### Request —  `POST /v1/chat/:threadId`
 
-🚧**WIP**🛠️
+🚧**WIP**🚧
 
 ## 📑 Documentations
 
@@ -386,27 +387,77 @@ pnpm generate-swagger
 
 ## 🧪 Tests
 
-🚧**WIP**🛠️
+```shell
+pnpm test
+```
 
-## 📐 Architecture
+| File                                                                                  | Test                                                                                 |
+|---------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| [tests/api/index.api.spec.ts](./tests/api/index.api.spec.ts)                          | `GET /health returns OK                                                            ` |
+|                                                                                       | `POST /v1/chat requires message body                                               ` |
+|                                                                                       | `POST /v1/chat?type=rag returns RAG response and retrieved docs                    ` |
+|                                                                                       | `POST /v1/chat?type=agent returns Agent response and sets thread headers           ` |
+|                                                                                       | `POST /v1/chat without type defaults to RAG                                        ` |
+|                                                                                       | `POST /v1/chat/:threadId uses provided thread id                                   ` |
+|                                                                                       | `POST /v1/embedding requires admin header                                          ` |
+|                                                                                       | `POST /v1/embedding with admin header kicks off embedding and returns 200          ` |
+| [tests/factory/embedding.factory.spec.ts ](./tests/factory/embedding.factory.spec.ts) | `throws on get() before init()                                                     ` |
+|                                                                                       | `uses OllamaEmbeddingsLoaders for supported ollama models                          ` |
+|                                                                                       | `uses MistralEmbeddingsLoaders for mistral-embed                                   ` |
+|                                                                                       | `is singleton (subsequent init returns same instance)                              ` |
+| [tests/factory/model.factory.spec.ts](./tests/factory/model.factory.spec.ts)          | `throws on get() before init()                                                     ` |
+|                                                                                       | `selects OllamaModelsLoaders for ollama family                                     ` |
+|                                                                                       | `selects OpenaiModelsLoaders for gpt-4o                                            ` |
+|                                                                                       | `selects MistralModelsLoaders for mistral-medium-2508                              ` |
+|                                                                                       | `throws on unknown model type                                                      ` |
+| [tests/factory/store.factory.spec.ts](./tests/factory/store.factory.spec.ts)          | `is singleton                                                                      ` |
+|                                                                                       | `throws on get() before init()                                                     ` |
+|                                                                                       | `selects MongoatlasStoresLoaders when STORE=mongoatlas                             ` |
+|                                                                                       | `selects QdrantStoresLoaders when STORE=qdrant                                     ` |
+|                                                                                       | `throws on unknown store type                                                      ` |
+|                                                                                       | `is singleton                                                                      ` |
+| [tests/unit/embedding.unit.spec.ts](./tests/unit/embedding.unit.spec.ts)              | `OllamaEmbeddingsLoaders delegates embedQuery and embedDocuments                   ` |
+|                                                                                       | `MistralEmbeddingsLoaders delegates embedQuery and embedDocuments                  ` |
+| [tests/unit/model.unit.spec.ts](./tests/unit/embedding.unit.spec.ts)                  | `OpenaiModelsLoaders: invoke truncates long string and returns content             ` |
+|                                                                                       | `MistralModelsLoaders: invoke truncates long string and returns stringified content` |
+|                                                                                       | `OllamaModelsLoaders: useRAG calls store and invoke with prompts                   ` |
+| [tests/unit/store.unit.spec.ts](./tests/unit/store.unit.spec.ts)                      | `MongoatlasStoresLoaders.prepare builds docs and returns count                     ` |
+|                                                                                       | `MongoatlasStoresLoaders.store writes embeddings in batches                        ` |
+|                                                                                       | `QdrantStoresLoaders.prepare builds docs and returns count                         ` |
 
-🚧**WIP**🛠️
+## Local model
+### Ollama
+
+```shell
+curl -fsSL https://ollama.com/install.sh | sh
+```
+
+```shell
+ollama serve
+```
+
+```shell
+ollama pull llama3.2
+```
+
+```shell
+ollama run llama3.2
+```
+
+### Llama.cpp
+
+```shell
+git clone https://github.com/ggml-org/llama.cpp.git
+```
+
+```shell
+brew install llama.cpp
+```
+
+```shell
+llama-server -hf ggml-org/gemma-3-1b-it-GGUF --port 8999
+```
 
 ## 🚨 Attention point
 
 >⚠️ The number of dimensions in your MongoDB vector index must exactly match the output size of your embedding model. For example, if your model produces 768-dimensional vectors but the index is set to 1024, queries will fail with an error like “vector field is indexed with 1024 dimensions but queried with 768”.
-
-## 📌 To Do
-
-* [x] Simple Docker
-* [X] Update error in README.md
-* [x] Merge routes
-* [ ] Add offers model
-* [x] Split embedding Logic
-* [x] Add models support
-* [x] Add embedding support
-* [ ] Update .env
-* [ ] Tests
-* [x] Prompt selector 
-* [x] Admin protected routes first version
-* [ ] Add archi and flow diagrams
