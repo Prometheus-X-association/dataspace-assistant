@@ -1,13 +1,13 @@
-import { Logger } from "../libs/loggers";
+import {LoggersLibs as Logger} from "../libs/loggers/loggers.libs";
 import {OllamaEmbeddingsLoaders} from "../loaders/embeddings/ollama.embeddings.loaders";
 import {EmbeddingLoaders} from "../loaders/embedding.loaders";
 import {MistralEmbeddingsLoaders} from "../loaders/embeddings/mistral.embeddings.loaders";
 
 /**
- * EmbeddingFactory
- * @description This factory is used to create an instance of the embedding model
+ * Embedding singleton
+ * @description This singleton is used to create an instance of the embedding model
  */
-export class EmbeddingFactory {
+export class EmbeddingSingletons {
     private static instance: EmbeddingLoaders;
 
     /**
@@ -45,7 +45,7 @@ export class EmbeddingFactory {
      */
     static get(): EmbeddingLoaders {
         if (!this.instance) {
-            throw new Error("EmbeddingFactory not initialized. Call init() first.");
+            throw new Error("EmbeddingSingleton not initialized. Call init() first.");
         }
         return this.instance;
     }

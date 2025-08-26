@@ -1,11 +1,10 @@
 import {ProgressBarHelpers} from "../../helpers/progress-bar.helpers";
-import {Logger} from "../../libs/loggers";
+import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
 import {QdrantVectorStore} from "@langchain/qdrant";
 import {Collection, Document} from "mongodb";
-import {StoreLoaders} from "../strore.loaders";
-import {EmbeddingFactory} from "../../factory/embedding.factory";
-import {buildSummary} from "../../helpers/offer.summary.helper";
-import {IOffer} from "../../libs/models/offer.models.libs";
+import {StoreLoaders} from "../store.loaders";
+import {EmbeddingSingletons} from "../../singletons/embedding.singletons";
+import {buildSummary} from "../../helpers/summary.helpers";
 
 /**
  * QdrantStoresLoaders
@@ -32,11 +31,11 @@ export class QdrantStoresLoaders extends StoreLoaders {
     public async prepare(): Promise<number> {
         try{
             const rawDocs = await this.collection.find().toArray();
-            this.embeddings = EmbeddingFactory.get();
+            this.embeddings = EmbeddingSingletons.get();
 
             for (let i = 0; i < rawDocs.length; i++) {
                 const doc = rawDocs[i];
-                const text = buildSummary(doc as IOffer);
+                const text = buildSummary(doc);
 
                 this.docs.push({
                     _id: doc._id,
@@ -60,7 +59,7 @@ export class QdrantStoresLoaders extends StoreLoaders {
      */
     public async store(){
         try{
-            const embeddings = EmbeddingFactory.get();
+            const embeddings = EmbeddingSingletons.get();
 
             const BATCH_SIZE = 100;
             const totalBatches = Math.ceil(this.docs.length / BATCH_SIZE);
@@ -118,7 +117,7 @@ export class QdrantStoresLoaders extends StoreLoaders {
         try{
             Logger.debug({ message: "Connecting to Qdrant..." });
 
-            const embeddings = EmbeddingFactory.get();
+            const embeddings = EmbeddingSingletons.get();
 
             const vectorStore = new QdrantVectorStore(embeddings.getEmbeddingsInterface(), {
                 url: process.env.QDRANT_URI,
@@ -130,7 +129,7 @@ export class QdrantStoresLoaders extends StoreLoaders {
             this.topDocs = await vectorStore.similaritySearch(message, k);
 
             return this.topDocs
-                .map((doc: { metadata: unknown; }) => buildSummary(doc.metadata as unknown as IOffer))
+                .map((doc: { metadata: unknown; }) => buildSummary(doc.metadata))
         } catch(error){
             console.error(error);
             throw error;
@@ -145,7 +144,7 @@ export class QdrantStoresLoaders extends StoreLoaders {
      */
     public async getRetrieverResult(message: string): Promise<any> {
         try{
-            const embeddings = EmbeddingFactory.get();
+            const embeddings = EmbeddingSingletons.get();
 
             const vectorStore = new QdrantVectorStore(embeddings.getEmbeddingsInterface(), {
                 url: process.env.QDRANT_URI,

@@ -1,5 +1,5 @@
 import { MongoClient } from "mongodb";
-import {Logger} from "../../libs/loggers";
+import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
 
 let client: MongoClient;
 

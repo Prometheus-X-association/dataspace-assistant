@@ -2,8 +2,8 @@ import express from 'express';
 import request from 'supertest';
 import { expect } from 'chai';
 import { loadRoutes } from '../../src/routes/v1/index.router';
-import { ModelFactory } from '../../src/factory/model.factory';
-import { StoreFactory } from '../../src/factory/store.factory';
+import { ModelSingletons } from '../../src/singletons/model.singletons';
+import { StoreSingletons } from '../../src/singletons/store.singletons';
 
 function createApp() {
     const app = express();
@@ -13,8 +13,8 @@ function createApp() {
 }
 
 describe('API routes', () => {
-    const originalModelGet = ModelFactory.get;
-    const originalStoreGet = StoreFactory.get;
+    const originalModelGet = ModelSingletons.get;
+    const originalStoreGet = StoreSingletons.get;
 
     const mockStore: any = {
         topDocs: [
@@ -37,15 +37,15 @@ describe('API routes', () => {
 
         // Stub factories
         // @ts-ignore
-        ModelFactory.get = () => mockModel;
+        ModelSingletons.get = () => mockModel;
         // @ts-ignore
-        StoreFactory.get = () => mockStore;
+        StoreSingletons.get = () => mockStore;
     });
 
     after(() => {
-        // Restore factory methods
-        ModelFactory.get = originalModelGet;
-        StoreFactory.get = originalStoreGet;
+        // Restore singleton methods
+        ModelSingletons.get = originalModelGet;
+        StoreSingletons.get = originalStoreGet;
     });
 
     it('GET /health returns OK', async () => {

@@ -4,6 +4,6 @@
  * @param topDocs
  * @return {string}
  */
-export const contextTexts = (topDocs: any) => topDocs
+export const contextTexts = (topDocs: any): string => topDocs
     .map((doc: { pageContent: any; }, i: number) => `Document ${i + 1}:\n${doc.pageContent}`)
     .join("\n\n---\n\n");

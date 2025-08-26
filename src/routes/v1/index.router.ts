@@ -1,13 +1,13 @@
 import { Application, Request, Response } from "express";
 
 // Routes
-import {globalErrorHandler} from "../../middleware/globalErrorHandler";
-import {embedding} from "../../embedding/v1/index.embedding";
+import {globalErrorHandlerMiddlewares} from "../middlewares/global-error-handler.middlewares";
 import swaggerJSDoc from "swagger-jsdoc";
-import {OpenAPIOption} from "../../config/openapi-options";
+import {OpenAPIOption} from "../../configs/openapi.configs";
 import {serve, setup} from "swagger-ui-express";
-import {chat, thread} from "../../chatbot/v1/index.chatbot";
-import {adminRequired} from "../../middleware/adminMiddleware";
+import {chat, thread} from "../../controllers/v1/chatbot.controllers";
+import {adminRequired} from "../middlewares/admin.middlewares";
+import {embedding} from "../../controllers/v1/embedding.controllers";
 
 const API_PREFIX = "/v1";
 
@@ -26,6 +26,13 @@ const API_PREFIX = "/v1";
  * tags:
  *   name: Embedding
  *   description: Embedding Routes
+ */
+
+/**
+ * @swagger
+ * tags:
+ *   name: Configuration
+ *   description: Configuration Routes
  */
 
 /**
@@ -148,5 +155,6 @@ export const loadRoutes = (app: Application) => {
      *         description: Successful response
      */
     app.post(`${API_PREFIX}/embedding`, adminRequired, embedding);
-    app.use(globalErrorHandler);
+
+    app.use(globalErrorHandlerMiddlewares);
 };

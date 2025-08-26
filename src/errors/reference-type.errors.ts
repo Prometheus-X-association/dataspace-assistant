@@ -4,7 +4,7 @@
  * @extends Error
  * @param message
  */
-export class ReferenceTypeError extends Error {
+export class ReferenceTypeErrors extends Error {
   /**
    * Constructor
    * @param message

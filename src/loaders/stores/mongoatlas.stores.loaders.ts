@@ -1,11 +1,11 @@
-import { Logger } from "../../libs/loggers";
 import { ProgressBarHelpers } from "../../helpers/progress-bar.helpers";
 import { MongoDBAtlasVectorSearch } from "@langchain/mongodb";
 import { Collection, Document } from "mongodb";
-import { StoreLoaders } from "../strore.loaders";
-import { EmbeddingFactory } from "../../factory/embedding.factory";
-import {buildSummary} from "../../helpers/offer.summary.helper";
-import {IOffer} from "../../libs/models/offer.models.libs";
+import { StoreLoaders } from "../store.loaders";
+import { EmbeddingSingletons } from "../../singletons/embedding.singletons";
+import { buildSummary } from "../../helpers/summary.helpers";
+import {modelSchema} from "../../libs/models/models.libs";
+import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
 
 /**
  * Mongo Atlas Stores Loaders Class
@@ -35,11 +35,11 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
     public async prepare(): Promise<number>{
         try{
             const rawDocs = await this.collection.find().toArray();
-            this.embeddings = EmbeddingFactory.get();
+            this.embeddings = EmbeddingSingletons.get();
 
             for (let i = 0; i < rawDocs.length; i++) {
                 const doc = rawDocs[i];
-                const text = buildSummary(doc as IOffer);
+                const text = buildSummary(doc as unknown as typeof modelSchema);
 
                 this.docs.push({
                     _id: doc._id,
@@ -119,7 +119,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
      */
     public async getRetrieverResult(message: string): Promise<any> {
         try {
-            const embeddings = EmbeddingFactory.get();
+            const embeddings = EmbeddingSingletons.get();
 
             const vectorStore = new MongoDBAtlasVectorSearch(
                 embeddings.getEmbeddingsInterface(),
@@ -156,7 +156,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
         try {
             Logger.log({ message: "Connecting to MongoDB Atlas Vector Search..." });
 
-            const embeddings = EmbeddingFactory.get();
+            const embeddings = EmbeddingSingletons.get();
 
             const vectorStore = new MongoDBAtlasVectorSearch(
                 embeddings.getEmbeddingsInterface(),
@@ -173,7 +173,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
             this.topDocs = await vectorStore.similaritySearch(message, k);
 
             return this.topDocs
-                .map((doc: { metadata: unknown; }) => buildSummary(doc.metadata as unknown as IOffer))
+                .map((doc: { metadata: unknown; }) => buildSummary(doc.metadata))
         } catch (error) {
             Logger.error({ message: "⛔ Retrieving failed" });
             console.error(error);

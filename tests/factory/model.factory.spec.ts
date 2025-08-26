@@ -1,63 +1,63 @@
 import { expect } from 'chai';
-import { ModelFactory } from '../../src/factory/model.factory';
+import { ModelSingletons } from '../../src/singletons/model.singletons';
 import { OllamaModelsLoaders } from '../../src/loaders/models/ollama.models.loaders';
 import { OpenaiModelsLoaders } from '../../src/loaders/models/openai.models.loaders';
 import { MistralModelsLoaders } from '../../src/loaders/models/mistral.models.loaders';
-import { StoreFactory } from '../../src/factory/store.factory';
+import { StoreSingletons } from '../../src/singletons/store.singletons';
 
-function resetModelFactory() {
+function resetModelSingleton() {
     // @ts-ignore
-    (ModelFactory as any).instance = undefined;
+    (ModelSingletons as any).instance = undefined;
 }
 
-describe('ModelFactory', () => {
-    const originalStoreGet = StoreFactory.get;
+describe('ModelSingleton', () => {
+    const originalStoreGet = StoreSingletons.get;
 
     before(() => {
-        // Stub StoreFactory.get() because model loaders call it in constructor
+        // Stub StoreSingleton.get() because model loaders call it in constructor
         // @ts-ignore
-        StoreFactory.get = () => ({ /* minimal stub */ });
+        StoreSingletons.get = () => ({ /* minimal stub */ });
     });
 
     after(() => {
-        StoreFactory.get = originalStoreGet;
+        StoreSingletons.get = originalStoreGet;
     });
 
     afterEach(() => {
-        resetModelFactory();
+        resetModelSingleton();
     });
 
     it('throws on get() before init()', () => {
-        expect(() => ModelFactory.get()).to.throw('ModelFactory not initialized');
+        expect(() => ModelSingletons.get()).to.throw('ModelSingleton not initialized');
     });
 
     it('selects OllamaModelsLoaders for ollama family', () => {
         process.env.MODEL = 'llama3.2';
-        const instance = ModelFactory.init();
+        const instance = ModelSingletons.init();
         expect(instance).to.be.instanceOf(OllamaModelsLoaders);
     });
 
     it('selects OpenaiModelsLoaders for gpt-4o', () => {
         process.env.MODEL = 'gpt-4o';
-        const instance = ModelFactory.init();
+        const instance = ModelSingletons.init();
         expect(instance).to.be.instanceOf(OpenaiModelsLoaders);
     });
 
     it('selects MistralModelsLoaders for mistral-medium-2508', () => {
         process.env.MODEL = 'mistral-medium-2508';
-        const instance = ModelFactory.init();
+        const instance = ModelSingletons.init();
         expect(instance).to.be.instanceOf(MistralModelsLoaders);
     });
 
     it('throws on unknown model type', () => {
         process.env.MODEL = 'unknown-x';
-        expect(() => ModelFactory.init()).to.throw('Unknown model type');
+        expect(() => ModelSingletons.init()).to.throw('Unknown model type');
     });
 
     it('is singleton', () => {
         process.env.MODEL = 'llama3.1';
-        const a = ModelFactory.init();
-        const b = ModelFactory.init();
+        const a = ModelSingletons.init();
+        const b = ModelSingletons.init();
         expect(a).to.equal(b);
     });
 }); 

@@ -1,9 +1,9 @@
 import { ChatOpenAI } from "@langchain/openai";
 import {ModelLoaders} from "../model.loaders";
-import {Logger} from "../../libs/loggers";
+import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
 import {HumanMessage, SystemMessage} from "@langchain/core/messages";
 import {systemPrompt, userPrompt} from "../../helpers/prompt.helpers";
-import {StoreFactory} from "../../factory/store.factory";
+import {StoreSingletons} from "../../singletons/store.singletons";
 
 /**
  * Local Model Loaders Class
@@ -30,7 +30,7 @@ export class LocalModelsLoaders extends ModelLoaders{
         super(model);
 
         this._model = model;
-        this._store = StoreFactory.get();
+        this._store = StoreSingletons.get();
 
         this.contextLength = this.getModelContextLength(process.env.MODEL || "gpt-4o-mini")
     }

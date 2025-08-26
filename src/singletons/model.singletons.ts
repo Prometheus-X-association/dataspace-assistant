@@ -1,16 +1,15 @@
-import { Logger } from "../libs/loggers";
+import {LoggersLibs as Logger} from "../libs/loggers/loggers.libs";
 import {OllamaModelsLoaders} from "../loaders/models/ollama.models.loaders";
 import {OpenaiModelsLoaders} from "../loaders/models/openai.models.loaders";
 import {ModelLoaders} from "../loaders/model.loaders";
 import {MistralModelsLoaders} from "../loaders/models/mistral.models.loaders";
 import {LocalModelsLoaders} from "../loaders/models/local.models.loaders";
-import {GoogleModelsLoaders} from "../loaders/models/google.models.loaders";
 
 /**
- * ModelFactory
- * @description This factory is used to create an instance of the model
+ * Modelsingleton
+ * @description This singleton is used to create an instance of the model
  */
-export class ModelFactory {
+export class ModelSingletons {
     public static instance: ModelLoaders;
 
     /**
@@ -55,7 +54,7 @@ export class ModelFactory {
      */
     static get(): ModelLoaders {
         if (!this.instance) {
-            throw new Error("ModelFactory not initialized. Call init() first.");
+            throw new Error("ModelSingleton not initialized. Call init() first.");
         }
         return this.instance;
     }

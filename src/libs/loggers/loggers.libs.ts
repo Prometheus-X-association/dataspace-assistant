@@ -123,7 +123,7 @@ const DEFAULT_LOGGER_OPTIIONS: LoggerOptions = {
     callback: () => {},
 };
 
-export class Logger {
+export class LoggersLibs {
     static logger: WinstonLogger = NewWinstonLogger;
 
     static log(opts: LoggerOptions) {

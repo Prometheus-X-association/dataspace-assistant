@@ -1,6 +1,6 @@
 import { Request } from 'express';
 import morgan from 'morgan';
-import { Logger } from './Logger';
+import { LoggersLibs } from './loggers.libs';
 
 const URLS_TO_SKIP = [
     'web',
@@ -29,4 +29,4 @@ const skip = (req: Request) => {
     return false;
 };
 
-export const morganLogs = morgan('combined', { stream, skip });
+export const morganLoggersLibs = morgan('combined', { stream, skip });

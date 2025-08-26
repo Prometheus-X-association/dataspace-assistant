@@ -2,6 +2,10 @@
 .env.*
 !.env.sample
 
+!src/configs/agent.sample.yaml
+src/configs/agent.yaml
+src/configs/agent.*.yaml
+
 dist
 .idea
 models

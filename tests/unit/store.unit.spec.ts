@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import { MongoatlasStoresLoaders } from '../../src/loaders/stores/mongoatlas.stores.loaders';
 import { QdrantStoresLoaders } from '../../src/loaders/stores/qdrant.stores.loaders';
-import { EmbeddingFactory } from '../../src/factory/embedding.factory';
+import { EmbeddingSingletons } from '../../src/singletons/embedding.singletons';
 import type { Collection, Document } from 'mongodb';
 
 function fakeCollection(docs: any[] = []): Collection<Document> {
@@ -13,11 +13,11 @@ function fakeCollection(docs: any[] = []): Collection<Document> {
 }
 
 describe('Store loaders', () => {
-    const originalEmbeddingGet = EmbeddingFactory.get;
+    const originalEmbeddingGet = EmbeddingSingletons.get;
 
     before(() => {
         // @ts-ignore
-        EmbeddingFactory.get = () => ({
+        EmbeddingSingletons.get = () => ({
             getEmbeddingsInterface: () => ({}),
             embedDocuments: async (docs: string[]) => docs.map(() => [1, 2]),
             embedQuery: async (_: string) => [9, 9],
@@ -27,7 +27,7 @@ describe('Store loaders', () => {
     });
 
     after(() => {
-        EmbeddingFactory.get = originalEmbeddingGet;
+        EmbeddingSingletons.get = originalEmbeddingGet;
     });
 
     it('MongoatlasStoresLoaders.prepare builds docs and returns count', async () => {

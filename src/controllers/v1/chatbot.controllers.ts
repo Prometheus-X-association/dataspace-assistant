@@ -1,8 +1,9 @@
 import { NextFunction, Request, Response } from 'express';
-import {Logger} from "../../libs/loggers";
-import {StoreFactory} from "../../factory/store.factory";
-import {ModelFactory} from "../../factory/model.factory";
+import {StoreSingletons} from "../../singletons/store.singletons";
+import {ModelSingletons} from "../../singletons/model.singletons";
 import "dotenv/config";
+import {systemPrompt} from "../../helpers/prompt.helpers";
+import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
 
 
 /**
@@ -17,8 +18,8 @@ export const chat = async (req: Request, res: Response, next: NextFunction) => {
     const {message} = req.body;
     const {result, type} = req.query;
 
-    const store = StoreFactory.get();
-    const model = ModelFactory.get();
+    const store = StoreSingletons.get();
+    const model = ModelSingletons.get();
 
     const threadId = Date.now().toString();
 
@@ -84,8 +85,8 @@ export const thread = async (req: Request, res: Response, next: NextFunction) =>
     const {message} = req.body;
     const {result, type} = req.query;
 
-    const model = ModelFactory.get();
-    const store = StoreFactory.get();
+    const model = ModelSingletons.get();
+    const store = StoreSingletons.get();
 
     let system = Number(req.query.system);
     let user = Number(req.query.user);

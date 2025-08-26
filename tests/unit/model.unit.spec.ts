@@ -2,11 +2,11 @@ import { expect } from 'chai';
 import { OpenaiModelsLoaders } from '../../src/loaders/models/openai.models.loaders';
 import { MistralModelsLoaders } from '../../src/loaders/models/mistral.models.loaders';
 import { OllamaModelsLoaders } from '../../src/loaders/models/ollama.models.loaders';
-import { StoreFactory } from '../../src/factory/store.factory';
+import { StoreSingletons } from '../../src/singletons/store.singletons';
 
 function stubStore() {
     // @ts-ignore
-    StoreFactory.get = () => ({
+    StoreSingletons.get = () => ({
         getRetrieverResult: async () => ['ctx1', 'ctx2'],
         getSimilaritySearch: async () => ['sim1'],
     });
