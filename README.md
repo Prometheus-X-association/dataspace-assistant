@@ -30,46 +30,29 @@
 
 ## ⚙️ Configuration
 
-```dotenv                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
-PORT=3000 #PORT
-
-ASSISTANT_IDENTIFIER=assistant1 #Allow to identify the assistant who respond in headers
-
-#LLM MODEL
-MODEL_URL=http://localhost:11434 #MODEL URL FOR LOCAL USE WITH OLLAMA OR LLAMA-SERVER
-MODEL=llama3.1 #MODEL USED llama3.1 | llama3.2 | gpt-4o-mini | gpt-4o | gpt-4-turbo | gpt-3.5-turbo | magistral-medium-2507 | mistral-medium-2508 | GGUF model
-TEMPERATURE=0.5 #Temperature of the model
-
-#STORE
-STORE=mongoatlas #STORE USED mongoatlas | qdrant
-
-#QDRANT
-QDRANT_URI=http://localhost:6333 #QDRANT URL
-QDRANT_COLLECTION=offers_vectors #QDRANT COLLECTION NAME
-
-#DB
-MONGODB_URI=mongodb+srv://user:pasword@cluster.address.mongodb.net?retryWrites=true&w=majority #LOCALIZATION OF THE OFFERS
-DB=synthesis #DATABASE USED
-COLLECTION=offers #SPECIFIC COLLECTION
-VECTOR_URI= #THE EMBEDDING CAN BE MANAGED IN ANOTHER CONNECTION
-VECTOR_DB=vector #THE EMBEDDING CAN BE MANAGED IN ANOTHER DATABASE
-VECTOR_COLLECTION=offers_vector #THE EMBEDDING CAN BE MANAGED IN ANOTHER COLLECTION
-
-
-#EMBEDDING
-EMBEDDING_MODEL=mxbai-embed-large #MODEL USE FOR EMBEDDING mxbai-embed-large (need local Ollama) | mistral-embed (need Mistral API Key)
-EMBEDDING_URL=http://localhost:11434 #PORT OF THE MODELS
-EMBEDDING_BATCH_SIZE=100 #BATCH SIZE WHEN EMBEDDING
-EMBEDDING_INDEX_NAME=embedding #BY DEFAULT EMBEDDING
-#OPEN_API
-OPENAI_API_KEY= #OPENAI KEY IF OPENAI MODEL OR EMBEDDING IS USED
-
-#MISTRAL
-MISTRAL_API_KEY= #MISTRAL API KEY IF MISTRAL MODEL OR EMBEDDING IS USED
-
-#ADMIN
-ADMIN_KEY=admin_key #TO PROTECT THE EMBEDDING ROUTE
-```
+| VAR                   | Example                                                                 | Description                                                                                           |
+|-----------------------|-------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| `PORT`                | `3000`                                                                  | Port for the application.                                                                             |
+| `ASSISTANT_IDENTIFIER`| `assistant1`                                                            | Identifier for the assistant, returned in response headers.                                           |
+| `MODEL_URL`           | `http://localhost:11434`                                                | URL for the LLM model (e.g., local Ollama).                                                           |
+| `MODEL`               | `llama3.1`                                                              | Model used (`llama3.1`, `llama3.2`, `gpt-4o-mini`, `gpt-4o`, `gpt-4-turbo`, `gpt-3.5-turbo`, etc.).  |
+| `TEMPERATURE`         | `0.5`                                                                   | Temperature setting for the model.                                                                    |
+| `STORE`               | `mongoatlas`                                                            | Store used (`mongoatlas` or `qdrant`).                                                                |
+| `QDRANT_URI`          | `http://localhost:6333`                                                 | Qdrant service URL.                                                                                   |
+| `QDRANT_COLLECTION`   | `offers_vectors`                                                        | Qdrant collection name.                                                                               |
+| `MONGODB_URI`         | `mongodb+srv://user:pasword@cluster.address.mongodb.net/dbname` | MongoDB connection string for offers.                                                                 |
+| `DB`                  | `synthesis`                                                             | MongoDB database name.                                                                                |
+| `COLLECTION`          | `offers`                                                                | MongoDB collection name for offers.                                                                   |
+| `VECTOR_URI`          | *(empty or connection string)*                                          | Optional: separate connection string for embeddings.                                                  |
+| `VECTOR_DB`           | `vector`                                                                | Optional: database for embeddings.                                                                    |
+| `VECTOR_COLLECTION`   | `offers_vector`                                                         | Optional: collection for embeddings.                                                                  |
+| `EMBEDDING_MODEL`     | `mxbai-embed-large`                                                     | Embedding model (`mxbai-embed-large` for Ollama, `mistral-embed` for Mistral API).                   |
+| `EMBEDDING_URL`       | `http://localhost:11434`                                                | URL for embedding model.                                                                              |
+| `EMBEDDING_BATCH_SIZE`| `100`                                                                   | Batch size for embedding.                                                                             |
+| `EMBEDDING_INDEX_NAME`| `embedding`                                                             | Name of the embedding index (default: `embedding`).                                                   |
+| `OPENAI_API_KEY`      | *(your OpenAI key)*                                                     | OpenAI API key (required if using OpenAI models or embeddings).                                       |
+| `MISTRAL_API_KEY`     | *(your Mistral key)*                                                    | Mistral API key (required if using Mistral models or embeddings).                                     |
+| `ADMIN_KEY`           | `admin_key`                                                             | Key to protect admin/embedding routes.                                                                |
 
 ```bash
 cp .env.sample .env
