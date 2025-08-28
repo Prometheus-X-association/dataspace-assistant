@@ -4,7 +4,6 @@ import { Collection, Document } from "mongodb";
 import { StoreLoaders } from "../store.loaders";
 import { EmbeddingSingletons } from "../../singletons/embedding.singletons";
 import { buildSummary } from "../../helpers/summary.helpers";
-import {modelSchema} from "../../libs/models/models.libs";
 import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
 
 /**
@@ -39,7 +38,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
 
             for (let i = 0; i < rawDocs.length; i++) {
                 const doc = rawDocs[i];
-                const text = buildSummary(doc as unknown as typeof modelSchema);
+                const text = buildSummary(doc);
 
                 this.docs.push({
                     _id: doc._id,

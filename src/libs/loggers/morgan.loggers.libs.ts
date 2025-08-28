@@ -1,6 +1,6 @@
 import { Request } from 'express';
 import morgan from 'morgan';
-import { LoggersLibs } from './loggers.libs';
+import { LoggersLibs as Logger } from './loggers.libs';
 
 const URLS_TO_SKIP = [
     'web',

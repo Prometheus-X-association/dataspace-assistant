@@ -1,16 +1,19 @@
 FROM node:lts
+ARG FILE
 
 #pnpm
 RUN npm install -g pnpm
+RUN npm install -g rimraf
 
 #/usr/src/app as workdir
-WORKDIR /usr/src/app
+WORKDIR /usr/app
 
-#clone repo
-RUN git clone https://github.com/Visions-Nicolas/Dataspace-assistant.git .
+COPY src/ src/
+COPY $FILE src/configs/agent.yaml
+COPY package.json .
+COPY tsconfig.json .
 
-#install dependency with --unsafe-perm to avoid bcrypt error
-RUN npm install --unsafe-perm
+RUN pnpm i
 
 #Command to run the application
 CMD ["sh", "-c", "pnpm run build && pnpm run start"]

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import {z, ZodObject} from "zod";
 import {getAgentConfiguration} from "../../helpers/configuration.helpers";
 
 const config = getAgentConfiguration();
@@ -36,13 +36,27 @@ const buildZodField = (field: FieldConfig) => {
 const buildZodSchema = (schemaConfig: any) => {
     const shape: Record<string, any> = {};
 
-    if(schemaConfig.fields && Array.isArray(schemaConfig.fields)){
+    if(schemaConfig.fields){
         for (const [key, config] of Object.entries<FieldConfig>(schemaConfig.fields)) {
             shape[key] = buildZodField(config);
         }
     }
 
     return z.object(shape);
+}
+
+export function zodSchemaToDoc(schema: ZodObject<any>): string {
+    const shape = schema.shape;
+    const lines: string[] = [];
+
+    for (const key in shape) {
+        let def: any = shape[key];
+
+        const desc = def.description ?? "";
+        lines.push(`- ${key}: ${desc}`);
+    }
+
+    return lines.join("\n");
 }
 
 /**

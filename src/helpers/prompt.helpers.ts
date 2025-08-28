@@ -1,5 +1,6 @@
 import {getAgentConfiguration} from "./configuration.helpers";
 import Handlebars from "handlebars";
+import {modelSchema, zodSchemaToDoc} from "../libs/models/models.libs";
 
 /**
  * System prompt
@@ -8,8 +9,17 @@ import Handlebars from "handlebars";
  * @return {string}
  */
 export const systemPrompt = (index: number ): string => {
-    const prompts = getAgentConfiguration().systemPrompt;
 
+    //define register to add the stringifies schema into the system prompt
+    Handlebars.registerHelper("schema", (value: any, fallback: any) => {
+        return value || fallback;
+    });
+
+    //map the system prompt with the schema
+    const prompts = getAgentConfiguration()?.systemPrompt
+        .map((template: any) => Handlebars.compile(template)({schema: zodSchemaToDoc(modelSchema)}))
+
+    //return prompt index 0 if prompt don't exists
     return index <= prompts.length - 1 ? prompts[index] : prompts[0];
 }
 
@@ -22,8 +32,10 @@ export const systemPrompt = (index: number ): string => {
  * @return {string}
  */
 export const userPrompt = (contextTexts: string, message: string, index: number): string => {
+    //map the user prompt with contextTexts and message
     const prompts = getAgentConfiguration()?.userPrompt
         .map((template: any) => Handlebars.compile(template)({contextTexts, message}))
 
+    //return prompt index 0 if prompt don't exists
     return index <= prompts.length - 1 ? prompts[index] : prompts[0];
 };

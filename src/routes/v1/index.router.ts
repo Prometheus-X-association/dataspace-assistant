@@ -45,6 +45,10 @@ const API_PREFIX = "/v1";
 // Setup Swagger JSDoc
 const specs = swaggerJSDoc(OpenAPIOption);
 
+/**
+ * @description load the app routes
+ * @param app
+ */
 export const loadRoutes = (app: Application) => {
     app.use("/docs", serve, setup(specs));
 

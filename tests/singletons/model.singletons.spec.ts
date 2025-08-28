@@ -51,7 +51,7 @@ describe('ModelSingleton', () => {
 
     it('throws on unknown model type', () => {
         process.env.MODEL = 'unknown-x';
-        expect(() => ModelSingletons.init()).to.throw('Unknown model type');
+        expect(() => ModelSingletons.init()).to.throw(`Unknown model: ${process.env.MODEL}`);
     });
 
     it('is singleton', () => {

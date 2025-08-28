@@ -1,7 +1,4 @@
-import * as fs from "node:fs";
-import yaml from "js-yaml";
 import Handlebars from "handlebars";
-import path from "path";
 import {getAgentConfiguration} from "./configuration.helpers";
 
 /**
@@ -50,6 +47,12 @@ export const buildSummary = (doc: any): string => {
         return normalizePricing(value);
     });
 
+
+    Handlebars.registerHelper("boolean", (value: any, fallback: any) => {
+        return value ? "yes" : "no";
+    });
+
+    //if the config don't contain a summary return the stringifies doc
     if(config?.summary){
         return config?.summary
             .map((template: any) => Handlebars.compile(template)(doc))

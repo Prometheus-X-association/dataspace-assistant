@@ -30,7 +30,7 @@ export class ModelSingletons {
                     this.instance = new OpenaiModelsLoaders();
                     break;
                 }
-            case 'magistral-medium-2507': case 'mistral-medium-2508': {
+            case 'magistral-medium-2507': case 'mistral-medium-2508': case 'ministral-3b-2410': {
                     Logger.debug({ message: `Using MistralModelsLoaders with model ${process.env.MODEL}👾` })
                     this.instance = new MistralModelsLoaders();
                     break;
