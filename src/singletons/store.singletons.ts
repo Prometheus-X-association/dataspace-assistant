@@ -1,14 +1,14 @@
 import { Collection, Document } from "mongodb";
-import { Logger } from "../libs/loggers";
-import {StoreLoaders} from "../loaders/strore.loaders";
+import {LoggersLibs as Logger} from "../libs/loggers/loggers.libs";
+import {StoreLoaders} from "../loaders/store.loaders";
 import {MongoatlasStoresLoaders} from "../loaders/stores/mongoatlas.stores.loaders";
 import {QdrantStoresLoaders} from "../loaders/stores/qdrant.stores.loaders";
 
 /**
- * StoreFactory
- * @description This factory is used to create an instance of the store
+ * Storesingleton
+ * @description This singleton is used to create an instance of the store
  */
-export class StoreFactory {
+export class StoreSingletons {
     private static instance: StoreLoaders;
 
     /**
@@ -43,7 +43,7 @@ export class StoreFactory {
      */
     static get(): StoreLoaders {
         if (!this.instance) {
-            throw new Error("StoreFactory not initialized. Call init() first.");
+            throw new Error("StoreSingleton not initialized. Call init() first.");
         }
         return this.instance;
     }

@@ -1,8 +1,8 @@
 import {writeFile} from 'fs';
 import path from 'path';
 import swaggerJSDoc from 'swagger-jsdoc';
-import {OpenAPIOption} from '../config/openapi-options';
-import {Logger} from '../libs/loggers';
+import {OpenAPIOption} from '../configs/openapi.configs';
+import {LoggersLibs as Logger} from "../libs/loggers/loggers.libs";
 
 const specs = swaggerJSDoc(OpenAPIOption);
 

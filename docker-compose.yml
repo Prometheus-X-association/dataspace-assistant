@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        - FILE=src/configs/agent.assistant1.yaml
     container_name: assistant1
     expose:
       - "3000"
@@ -15,6 +17,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        - FILE=src/configs/agent.sample.yaml
     container_name: assistant2
     expose:
       - "3000"
@@ -35,36 +39,36 @@ services:
     networks:
       - assistant-net
 
-  ollama:
-    image: ollama/ollama:latest
-    container_name: ollama
-    restart: unless-stopped
-    ports:
-      - "11434:11434" # API Ollama
-    volumes:
-      - ./ollama:/root/.ollama  # persistance des modèles
-    entrypoint: >
-      sh -c "
-        ollama serve &
-        sleep 5 &&
-        ollama pull llama3.1 &&
-        ollama pull llama3.2 &&
-        ollama pull mxbai-embed-large &&
-        wait
-      "
-    networks:
-      - assistant-net
+#  ollama:
+#    image: ollama/ollama:latest
+#    container_name: ollama
+#    restart: unless-stopped
+#    ports:
+#      - "11434:11434" # API Ollama
+#    volumes:
+#      - ./ollama:/root/.ollama  # persistance des modèles
+#    entrypoint: >
+#      sh -c "
+#        ollama serve &
+#        sleep 5 &&
+#        ollama pull llama3.1 &&
+#        ollama pull llama3.2 &&
+#        ollama pull mxbai-embed-large &&
+#        wait
+#      "
+#    networks:
+#      - assistant-net
 
-  qdrant:
-    image: qdrant/qdrant
-    container_name: qdrant
-    restart: always
-    ports:
-      - "6333:6333"
-    volumes:
-      - ./qdrant_data:/qdrant/storage
-    networks:
-      - assistant-net
+#  qdrant:
+#    image: qdrant/qdrant
+#    container_name: qdrant
+#    restart: always
+#    ports:
+#      - "6333:6333"
+#    volumes:
+#      - ./qdrant_data:/qdrant/storage
+#    networks:
+#      - assistant-net
 
 networks:
   assistant-net:

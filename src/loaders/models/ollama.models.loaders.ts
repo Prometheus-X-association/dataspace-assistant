@@ -1,8 +1,8 @@
 import {ChatOllama} from "@langchain/ollama";
 import {ModelLoaders} from "../model.loaders";
-import {Logger} from "../../libs/loggers";
+import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
 import {AIMessage, BaseMessage, HumanMessage, SystemMessage} from "@langchain/core/messages";
-import {StoreFactory} from "../../factory/store.factory";
+import {StoreSingletons} from "../../singletons/store.singletons";
 import {systemPrompt, userPrompt} from "../../helpers/prompt.helpers";
 import {Annotation, StateGraph} from "@langchain/langgraph";
 import {tool} from "@langchain/core/tools";
@@ -33,7 +33,7 @@ export class OllamaModelsLoaders extends ModelLoaders{
         });
         super(chat);
         this._model = chat;
-        this._store = StoreFactory.get();
+        this._store = StoreSingletons.get();
     }
 
     /**

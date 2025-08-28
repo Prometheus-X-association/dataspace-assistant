@@ -2,7 +2,7 @@
  * BadRequestError
  * @description This error is used to handle bad requests
  */
-export class BadRequestError extends Error {
+export class BadRequestErrors extends Error {
   fields?: { field: string; message: string }[];
 
   /**

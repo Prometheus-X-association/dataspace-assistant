@@ -1,9 +1,9 @@
 import { ChatOpenAI } from "@langchain/openai";
 import {ModelLoaders} from "../model.loaders";
-import {Logger} from "../../libs/loggers";
+import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
 import {HumanMessage, SystemMessage} from "@langchain/core/messages";
 import {systemPrompt, userPrompt} from "../../helpers/prompt.helpers";
-import {StoreFactory} from "../../factory/store.factory";
+import {StoreSingletons} from "../../singletons/store.singletons";
 
 /**
  * OpenAI Model Loaders Class
@@ -28,7 +28,7 @@ export class OpenaiModelsLoaders extends ModelLoaders{
         super(model);
 
         this._model = model;
-        this._store = StoreFactory.get();
+        this._store = StoreSingletons.get();
 
         this.contextLength = this.getModelContextLength(process.env.MODEL || "gpt-4o-mini")
     }
@@ -84,7 +84,7 @@ export class OpenaiModelsLoaders extends ModelLoaders{
         try{
             const contextTexts = await this.store.getRetrieverResult(message);
 
-            return await this._model.invoke([
+            return await this.invoke([
                 new SystemMessage(systemPrompt(system)),
                 new HumanMessage(userPrompt(contextTexts, message, user))
             ]);
@@ -106,7 +106,7 @@ export class OpenaiModelsLoaders extends ModelLoaders{
         try{
             const contextTexts = await this.store.getRetrieverResult(message);
 
-            return await this._model.invoke([
+            return await this.invoke([
                 new SystemMessage(systemPrompt(system)),
                 new HumanMessage(userPrompt(contextTexts, message, user))
             ]);

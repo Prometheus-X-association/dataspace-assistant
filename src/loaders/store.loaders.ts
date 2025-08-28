@@ -1,6 +1,6 @@
 import type { Collection, Document as MongoDocument } from "mongodb";
 import {EmbeddingLoaders} from "./embedding.loaders";
-import {EmbeddingFactory} from "../factory/embedding.factory";
+import {EmbeddingSingletons} from "../singletons/embedding.singletons";
 
 
 /**
@@ -20,7 +20,7 @@ export abstract class StoreLoaders {
     protected constructor(collection: Collection<MongoDocument>, vectorCollection?: Collection<MongoDocument>) {
         this._collection = collection;
         this._vectorCollection = vectorCollection;
-        this._embeddings = EmbeddingFactory.get();
+        this._embeddings = EmbeddingSingletons.get();
     }
 
     get collection(): Collection<MongoDocument> {
