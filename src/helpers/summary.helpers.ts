@@ -47,9 +47,12 @@ export const buildSummary = (doc: any): string => {
         return normalizePricing(value);
     });
 
-
     Handlebars.registerHelper("boolean", (value: any, fallback: any) => {
         return value ? "yes" : "no";
+    });
+
+    Handlebars.registerHelper("stringify", (value: any, fallback: any) => {
+        return JSON.stringify(value, null, 2);
     });
 
     //if the config don't contain a summary return the stringifies doc

@@ -1,10 +1,26 @@
 import { ProgressBarHelpers } from "../../helpers/progress-bar.helpers";
 import { MongoDBAtlasVectorSearch } from "@langchain/mongodb";
-import { Collection, Document } from "mongodb";
+import {Collection, Document, ObjectId} from "mongodb";
 import { StoreLoaders } from "../store.loaders";
 import { EmbeddingSingletons } from "../../singletons/embedding.singletons";
 import { buildSummary } from "../../helpers/summary.helpers";
 import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
+import fileUpload from "express-fileupload";
+import pdf from "pdf-parse";
+import pdf2md from "@opendocsg/pdf2md";
+import {MarkdownTextSplitter, RecursiveCharacterTextSplitter} from "@langchain/textsplitters";
+import { remark } from "remark";
+import remarkParse from "remark-parse";
+import remarkStringify from "remark-stringify";
+
+type ChunkType = {
+    _id: any,
+    pageContent: string,
+    metadata: object,
+    numpages: number
+    fileInfo: object
+    fileName: string
+}
 
 /**
  * Mongo Atlas Stores Loaders Class
@@ -24,7 +40,10 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
      */
     constructor(collection: Collection<Document>, vectorCollection?: Collection<Document>) {
         super(collection, vectorCollection);
+        this.embeddings = EmbeddingSingletons.get();
     }
+
+
 
     /**
      * Prepare the data
@@ -33,8 +52,9 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
      */
     public async prepare(): Promise<number>{
         try{
+            if(!this.collection.collectionName) throw Error('collection not configured')
+
             const rawDocs = await this.collection.find().toArray();
-            this.embeddings = EmbeddingSingletons.get();
 
             for (let i = 0; i < rawDocs.length; i++) {
                 const doc = rawDocs[i];
@@ -62,6 +82,8 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
      */
     public async store() {
         try {
+            if(!this.collection.collectionName) throw Error('Collection not configured')
+
             const totalBatches = Math.ceil(this.docs.length / 100);
 
             Logger.debug({ message: `▶️ Import starting in collection ${this.vectorCollection?.collectionName || this.collection.collectionName}...` });
@@ -111,6 +133,133 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
     }
 
     /**
+     * Prepare a file
+     * @description This method is used to process a file
+     */
+    public async prepareFile(file: fileUpload.UploadedFile) {
+        try{
+            switch(file.mimetype){
+                case 'application/pdf': {
+                    Logger.info({ message: "📄 Preparing PDF file" });
+
+                    //Get PDf information + metadata + text
+                    const pdfResult = await pdf(file.data);
+
+                    //Get pdf to markdown
+                    const markdown = await pdf2md(file.data)
+
+                    const clean = await remark()
+                        .use(remarkParse)
+                        .use(remarkStringify, { bullet: "-", fences: true, listItemIndent: "one" })
+                        .process(markdown);
+
+                    //init langchain splitter
+                    const splitter = new RecursiveCharacterTextSplitter({
+                        chunkSize: 2500,
+                        chunkOverlap: 500
+                    })
+
+                    //chunks
+                    const documents = await splitter.createDocuments([String(clean)]);
+
+                    //add file info to each chunks
+                    for (const document of documents){
+                        const doc = {
+                            ...document,
+                            fileName: file.name,
+                        };
+
+                        const text = buildSummary(doc);
+
+                        this.chunks.push({
+                            _id: new ObjectId(),
+                            pageContent: text,
+                            fileInfo: pdfResult.info,
+                            fileName: file.name,
+                            metadata: {
+                                ...doc
+                            }
+                        });
+                    }
+
+                    //return chunks length
+                    return this.chunks.length;
+                }
+                default: {
+                    throw Error('mimeType not supported')
+                }
+            }
+        } catch(error){
+            Logger.error({ message: "⛔ file preparing failed" });
+            throw error;
+        }
+    }
+
+    /**
+     * Store an embedded file
+     * @description This method is used to process a file
+     */
+    public async storeFile() {
+        try {
+            if(this.chunks.length === 0) throw Error('No file chunked')
+
+            const totalBatches = Math.ceil(this.chunks.length / 10);
+
+            Logger.debug({ message: `▶️ Import starting in collection ${this.vectorCollection?.collectionName || this.collection.collectionName}...` });
+
+            const updateDocProgressBar = new ProgressBarHelpers(
+                "Update MongoAtlas File Embedding",
+                totalBatches
+            );
+
+            for (let i = 0; i < this.chunks.length; i += 10) {
+                const batch = this.chunks.slice(i, i + 10);
+
+                //embed all the chunk
+                let vectors= [];
+                try{
+                   vectors = await this.embeddings.embedDocuments(
+                        batch.map((doc: { pageContent: any; }) => doc.pageContent)
+                    );
+                } catch(err){
+                    console.error(err)
+                }
+
+
+                if(this.vectorCollection){
+                    const bulkOps = batch.map((doc: ChunkType, idx: string | number) => ({
+                        updateOne: {
+                            filter: { _id: doc._id },
+                            update: { $set: { embedding: vectors[idx], ...doc } },
+                            upsert: true,
+                        },
+                    }));
+                    await this.vectorCollection.bulkWrite(bulkOps);
+                } else {
+                    const bulkOps = batch.map((doc: ChunkType, idx: string | number) => ({
+                        updateOne: {
+                            filter: { _id: doc._id },
+                            update: { $set: { embedding: vectors[idx], ...doc } },
+                            upsert: true,
+                        },
+                    }));
+                    await this.collection.bulkWrite(bulkOps);
+                }
+
+                updateDocProgressBar.update();
+            }
+
+            updateDocProgressBar.stop();
+            this.chunks = [];
+            Logger.info({ message: "✅ Import finished !" });
+        } catch (error) {
+            Logger.error({ message: "⛔ Import failed" });
+            console.error(error);
+            throw error;
+        }
+    }
+
+    /**
      * Get the retriever result
      * @description This method is used to get the retriever result
      * @param message
@@ -118,8 +267,10 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
      */
     public async getRetrieverResult(message: string): Promise<any> {
         try {
+            //get embedding
             const embeddings = EmbeddingSingletons.get();
 
+            //use MongoDBAtlasVectorSearch
             const vectorStore = new MongoDBAtlasVectorSearch(
                 embeddings.getEmbeddingsInterface(),
                 {
@@ -130,17 +281,19 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
                 }
             );
 
-            const retriever = vectorStore.asRetriever();
+            //use retriever with 5 top document
+            const retriever = vectorStore.asRetriever({ k: 5 });
 
             this.topDocs = await retriever.invoke(message);
 
+            //return if empty
             if (this.topDocs.length === 0) return '';
 
+            //return topdocs pageContent for LLM
             return this.topDocs
                 .map((doc: { pageContent: any; }) => doc.pageContent)
         } catch (error) {
             Logger.error({ message: "⛔ Retrieving failed" });
-            console.error(error);
             throw error;
         }
     }
@@ -167,7 +320,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
                 }
             );
 
-            const k = 4;
+            const k = 20;
 
             this.topDocs = await vectorStore.similaritySearch(message, k);
 

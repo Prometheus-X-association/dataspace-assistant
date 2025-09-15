@@ -2,6 +2,10 @@ import type { Collection, Document as MongoDocument } from "mongodb";
 import {EmbeddingLoaders} from "./embedding.loaders";
 import {EmbeddingSingletons} from "../singletons/embedding.singletons";
 
+type ChunkType = {
+    data: any,
+    size: number,
+}
 
 /**
  * Abstract class for the Store
@@ -16,6 +20,7 @@ export abstract class StoreLoaders {
     private _topDocs: any;
     private _embeddings: EmbeddingLoaders;
     private _docs: { _id: any; pageContent: string }[] = [];
+    private _chunks: any[] = [];
 
     protected constructor(collection: Collection<MongoDocument>, vectorCollection?: Collection<MongoDocument>) {
         this._collection = collection;
@@ -47,6 +52,14 @@ export abstract class StoreLoaders {
         this._docs = value;
     }
 
+    get chunks(): any {
+        return this._chunks;
+    }
+
+    set chunks(value: any[]){
+        this._chunks = value;
+    }
+
     get embeddings(): any {
         return this._embeddings;
     }
@@ -70,6 +83,22 @@ export abstract class StoreLoaders {
      * @return {Promise<void>}
      */
     abstract store(): Promise<void>;
+
+    /**
+     * Prepare a file
+     * @description This method is used to prepare and chunk a file before embedding it
+     * @abstract
+     * @return {Promise<void>}
+     */
+    abstract prepareFile(file: any): Promise<void>;
+
+    /**
+     * Store a file
+     * @description This method is used to embed and store a file
+     * @abstract
+     * @return {Promise<void>}
+     */
+    abstract storeFile(): Promise<void>;
 
     /**
      * Get the retriever result

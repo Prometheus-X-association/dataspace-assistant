@@ -16,7 +16,7 @@ export class ProgressBarHelpers {
      */
     constructor(name: string, total: number){
         this.progressBar = new cliProgress.SingleBar({
-            format: `${name} |{bar}| {percentage}% || {value}/{total} docs\n`,
+            format: `${name} |{bar}| {percentage}% || {value}/{total} batch\n`,
             barCompleteChar: '\u2588',
             barIncompleteChar: '\u2591',
             hideCursor: true

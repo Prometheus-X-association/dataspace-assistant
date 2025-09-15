@@ -7,7 +7,7 @@ import {OpenAPIOption} from "../../configs/openapi.configs";
 import {serve, setup} from "swagger-ui-express";
 import {chat, thread} from "../../controllers/v1/chatbot.controllers";
 import {adminRequired} from "../middlewares/admin.middlewares";
-import {embedding} from "../../controllers/v1/embedding.controllers";
+import {embedding, embeddingFile} from "../../controllers/v1/embedding.controllers";
 
 const API_PREFIX = "/v1";
 
@@ -148,7 +148,7 @@ export const loadRoutes = (app: Application) => {
      * @swagger
      * /v1/embedding:
      *   post:
-     *     summary: embed
+     *     summary: Embed the collection given in .env
      *     tags: [Embedding]
      *     security:
      *       - adminKey: []
@@ -159,6 +159,22 @@ export const loadRoutes = (app: Application) => {
      *         description: Successful response
      */
     app.post(`${API_PREFIX}/embedding`, adminRequired, embedding);
+
+    /**
+     * @swagger
+     * /v1/embedding/file:
+     *   post:
+     *     summary: embed a file
+     *     tags: [Embedding]
+     *     security:
+     *       - adminKey: []
+     *     produces:
+     *       - application/json
+     *     responses:
+     *       '200':
+     *         description: Successful response
+     */
+    app.post(`${API_PREFIX}/embedding/file`, adminRequired, embeddingFile);
 
     app.use(globalErrorHandlerMiddlewares);
 };
