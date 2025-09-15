@@ -18,12 +18,28 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        - FILE=src/configs/agent.sample.yaml
+        - FILE=src/configs/agent.assistant2.yaml
     container_name: assistant2
     expose:
       - "3000"
     env_file:
       - ./.env.sample
+    networks:
+      - assistant-net
+
+  assistant3:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - FILE=src/configs/agent.assistant3.yaml
+    container_name: assistant3
+    ports:
+      - "3502:3502"
+    expose:
+      - "3000"
+    env_file:
+      - ./.env.assistant3
     networks:
       - assistant-net
 

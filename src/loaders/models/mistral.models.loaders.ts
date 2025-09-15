@@ -1,4 +1,4 @@
-import { ChatMistralAI } from "@langchain/mistralai";
+import {ChatMistralAI} from "@langchain/mistralai";
 import {ModelLoaders} from "../model.loaders";
 import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
 import {HumanMessage, SystemMessage} from "@langchain/core/messages";
@@ -81,11 +81,15 @@ export class MistralModelsLoaders extends ModelLoaders{
      */
     public async useRAG(message: any, system: number, user: number): Promise<string>{
         try {
+            //get tops docs results from retriever
             const contextTexts = await this.store.getRetrieverResult(message);
+
+            //give system prompt + human message with context and message to LLM
             return await this.invoke([
                 new SystemMessage(systemPrompt(system)),
                 new HumanMessage(userPrompt(contextTexts, message, user))
             ]);
+
         } catch(error){
             console.error(error)
             throw error;

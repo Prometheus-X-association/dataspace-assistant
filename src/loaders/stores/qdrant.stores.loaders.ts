@@ -108,6 +108,22 @@ export class QdrantStoresLoaders extends StoreLoaders {
     }
 
     /**
+     * Prepare a file
+     * @description This method is used to process a file
+     */
+    public async prepareFile(file: any) {
+        throw Error('Qdrant store does not implement the process of file yet, use mongo atlas store instead');
+    }
+
+    /**
+     * Store an embedded file
+     * @description This method is used to process a file
+     */
+    public async storeFile() {
+        throw Error('Qdrant store does not implement the process of file yet, use mongo atlas store instead');
+    }
+
+    /**
      * Get the similarity search
      * @description This method is used to get the similarity search
      * @param message

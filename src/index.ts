@@ -6,12 +6,15 @@ import {StoreSingletons} from "./singletons/store.singletons";
 import {EmbeddingSingletons} from "./singletons/embedding.singletons";
 import {ModelSingletons} from "./singletons/model.singletons";
 import cors from 'cors';
+import fileUpload from "express-fileupload";
 
 async function start() {
     const app = express();
 
     app.use(cors({ origin: true, credentials: true }));
     app.use(express.json());
+
+    app.use(fileUpload());
 
     //Get collections
     const { collection, vectorCollection } = await initConnection();
