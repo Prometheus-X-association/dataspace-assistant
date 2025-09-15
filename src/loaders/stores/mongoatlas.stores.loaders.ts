@@ -9,9 +9,6 @@ import fileUpload from "express-fileupload";
 import pdf from "pdf-parse";
 import pdf2md from "@opendocsg/pdf2md";
 import {MarkdownTextSplitter, RecursiveCharacterTextSplitter} from "@langchain/textsplitters";
-import { remark } from "remark";
-import remarkParse from "remark-parse";
-import remarkStringify from "remark-stringify";
 
 type ChunkType = {
     _id: any,
@@ -148,11 +145,6 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
                     //Get pdf to markdown
                     const markdown = await pdf2md(file.data)
 
-                    const clean = await remark()
-                        .use(remarkParse)
-                        .use(remarkStringify, { bullet: "-", fences: true, listItemIndent: "one" })
-                        .process(markdown);
-
                     //init langchain splitter
                     const splitter = new RecursiveCharacterTextSplitter({
                         chunkSize: 2500,
@@ -160,7 +152,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
                     })
 
                     //chunks
-                    const documents = await splitter.createDocuments([String(clean)]);
+                    const documents = await splitter.createDocuments([String(markdown)]);
 
                     //add file info to each chunks
                     for (const document of documents){
