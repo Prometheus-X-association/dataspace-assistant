@@ -41,6 +41,8 @@ export const embedding = async (req: Request, res: Response, next: NextFunction)
 export const embeddingFile = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try{
 
+        const { metadata } = req.body;
+
         //Get file from requests
         const files = req.files;
 
@@ -57,7 +59,7 @@ export const embeddingFile = async (req: Request, res: Response, next: NextFunct
         const store = StoreSingletons.get();
 
         //prepare the collection by creating a summary of each document
-        const chunks = await store.prepareFile(file);
+        const chunks = await store.prepareFile(file, metadata);
 
         //response
         res.status(200).json({total_chunks: chunks});

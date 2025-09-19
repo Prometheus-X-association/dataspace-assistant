@@ -1,14 +1,14 @@
 import { ProgressBarHelpers } from "../../helpers/progress-bar.helpers";
 import { MongoDBAtlasVectorSearch } from "@langchain/mongodb";
-import {Collection, Document, ObjectId} from "mongodb";
+import { Collection, Document, ObjectId } from "mongodb";
 import { StoreLoaders } from "../store.loaders";
 import { EmbeddingSingletons } from "../../singletons/embedding.singletons";
 import { buildSummary } from "../../helpers/summary.helpers";
-import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
+import { LoggersLibs as Logger } from "../../libs/loggers/loggers.libs";
 import fileUpload from "express-fileupload";
 import pdf from "pdf-parse";
 import pdf2md from "@opendocsg/pdf2md";
-import {MarkdownTextSplitter, RecursiveCharacterTextSplitter} from "@langchain/textsplitters";
+import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 
 type ChunkType = {
     _id: any,
@@ -39,8 +39,6 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
         super(collection, vectorCollection);
         this.embeddings = EmbeddingSingletons.get();
     }
-
-
 
     /**
      * Prepare the data
@@ -133,7 +131,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
      * Prepare a file
      * @description This method is used to process a file
      */
-    public async prepareFile(file: fileUpload.UploadedFile) {
+    public async prepareFile(file: fileUpload.UploadedFile, metadata?: any) {
         try{
             switch(file.mimetype){
                 case 'application/pdf': {
@@ -159,6 +157,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
                         const doc = {
                             ...document,
                             fileName: file.name,
+                            ...(metadata ? metadata : {})
                         };
 
                         const text = buildSummary(doc);

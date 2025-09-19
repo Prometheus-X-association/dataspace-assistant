@@ -4,6 +4,10 @@ import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
 import {HumanMessage, SystemMessage} from "@langchain/core/messages";
 import {systemPrompt, userPrompt} from "../../helpers/prompt.helpers";
 import {StoreSingletons} from "../../singletons/store.singletons";
+import {ConversationChain} from "langchain/chains";
+import {MongoDBChatMessageHistory} from "@langchain/mongodb";
+import {getChatHistoryCollection} from "../connections/mongodb.connections.loaders";
+import {ConversationTokenBufferMemory} from "langchain/memory";
 
 /**
  * OpenAI Model Loaders Class
@@ -73,23 +77,75 @@ export class OpenaiModelsLoaders extends ModelLoaders{
     }
 
     /**
+     * Chain call the model using the user message and return the output
+     * @param message
+     * @return Promise<string>
+     * @description This method is used to invoke the model using the user message and return the output
+     */
+    public async call(message: any): Promise<string> {
+        try{
+            if(!this.memory) throw Error('memory not set up.')
+
+            //use chain with model and memory
+            const chain = new ConversationChain({
+                llm: this.model,
+                memory: this.memory,
+            });
+
+            //response
+            const response = await chain.call({ input: message });
+
+            Logger.info({ message: `💬 Message Answered using memory.` });
+
+            return response.response;
+        } catch(error){
+            console.error(error);
+            throw error;
+        }
+    }
+
+    /**
      * Use the model as a RAG and return the output
      * @description This method is used to use the model as a RAG and return the output
      * @param message
      * @param system
      * @param user
+     * @param threadId
      * @return {Promise<string>}
      */
-    public async useRAG(message: any, system: number, user: number): Promise<string>{
-        try{
+    public async useRAG(message: any, system: number, user: number, threadId?: string): Promise<string>{
+        try {
+            //get tops docs results from retriever
             const contextTexts = await this.store.getRetrieverResult(message);
 
+            //memory
+            if(threadId){
+
+                const chatHistory = new MongoDBChatMessageHistory({
+                    collection: await getChatHistoryCollection(),
+                    sessionId: threadId,
+                });
+
+                this.memory = new ConversationTokenBufferMemory({
+                    llm: this.model,
+                    memoryKey: "history",
+                    returnMessages: false,
+                    chatHistory
+                });
+
+                return await this.call(
+                    `${systemPrompt(system)}\n${userPrompt(contextTexts, message, user)}`
+                );
+            }
+
+            //give system prompt + human message with context and message to LLM
             return await this.invoke([
                 new SystemMessage(systemPrompt(system)),
                 new HumanMessage(userPrompt(contextTexts, message, user))
             ]);
+
         } catch(error){
-            console.error(error);
+            console.error(error)
             throw error;
         }
     }
@@ -100,9 +156,10 @@ export class OpenaiModelsLoaders extends ModelLoaders{
      * @param message
      * @param system
      * @param user
+     * @param threadId
      * @return {Promise<string>}
      */
-    public async useAgent(message: any, system: number, user: number): Promise<string>{
+    public async useAgent(message: any, system: number, user: number, threadId?: string): Promise<string>{
         try{
             const contextTexts = await this.store.getRetrieverResult(message);
 
