@@ -35,7 +35,7 @@ export async function initConnection(): Promise<{collection: Collection<Document
                 fields: [
                     {
                         type: process.env.EMBEDDING_TYPE|| "vector",
-                        numDimensions: process.env.EMBEDDING_DIMENSIONS || 1024,
+                        numDimensions: parseInt(process.env.EMBEDDING_DIMENSIONS || "1024"),
                         path: "embedding",
                         similarity: process.env.EMBEDDING_SIMILARITY || "cosine"
                     }
@@ -63,6 +63,14 @@ export async function getMongodbConnection(uri: string): Promise<MongoClient> {
         .catch((err) => console.error.bind(console, "MongoDB connection error: "));
 
     return client;
+}
+
+/**
+ * return chat_history collection
+ */
+export async function getChatHistoryCollection(): Promise<Collection> {
+    const client = await getMongodbConnection(process.env.MONGODB_URI || process.env.MONGODB_VECTOR_URI || '')
+    return client.db(process.env.DB || process.env.VECTOR_DB).collection('chat_history');
 }
 
 

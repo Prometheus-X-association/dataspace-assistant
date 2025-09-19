@@ -28,42 +28,76 @@ export abstract class StoreLoaders {
         this._embeddings = EmbeddingSingletons.get();
     }
 
+    /**
+     * collection getter
+     */
     get collection(): Collection<MongoDocument> {
         return this._collection;
     }
 
+    /**
+     * vectorCollection getter
+     */
     get vectorCollection(): Collection<MongoDocument> | undefined {
         return this._vectorCollection;
     }
 
+    /**
+     * topDocs getter
+     */
     get topDocs(): any {
         return this._topDocs;
     }
 
+    /**
+     * topDocs setter
+     * @param value
+     */
     set topDocs(value: any){
         this._topDocs = value;
     }
 
+    /**
+     * docs getter
+     */
     get docs(): any {
         return this._docs;
     }
 
+    /**
+     * docs setter
+     * @param value
+     */
     set docs(value: { _id: any; pageContent: string }[]){
         this._docs = value;
     }
 
+    /**
+     * chunks getter
+     */
     get chunks(): any {
         return this._chunks;
     }
 
+    /**
+     * chunks setter
+     * @param value
+     */
     set chunks(value: any[]){
         this._chunks = value;
     }
 
+    /**
+     * embeddings getter
+     */
     get embeddings(): any {
         return this._embeddings;
     }
 
+    /**
+     * embeddings setter
+     * @param value
+     */
     set embeddings(value: EmbeddingLoaders){
         this._embeddings = value;
     }
@@ -90,7 +124,7 @@ export abstract class StoreLoaders {
      * @abstract
      * @return {Promise<void>}
      */
-    abstract prepareFile(file: any): Promise<void>;
+    abstract prepareFile(file: any, metadata?: any): Promise<void>;
 
     /**
      * Store a file

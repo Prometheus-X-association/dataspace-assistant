@@ -1,3 +1,5 @@
+import {BaseMemory} from "@langchain/core/memory";
+
 /**
  * Abstract class for the Model
  * Allow to use the model as RAG or Agent
@@ -8,6 +10,7 @@
 export abstract class ModelLoaders {
     protected _model: any;
     protected _store: any;
+    protected _memory?: BaseMemory;
     public _contextLength: number | undefined;
 
     /**
@@ -19,20 +22,48 @@ export abstract class ModelLoaders {
         this._model = model;
     }
 
+    /**
+     * model getter
+     */
     get model(): any{
         return this._model;
     }
 
+    /**
+     * store getter
+     */
     get store(): any{
         return this._store;
     }
 
+    /**
+     * contextLength getter
+     */
     get contextLength(): number{
         return this._contextLength ?? 0;
     }
 
+    /**
+     * contextLength setter
+     * @param value
+     */
     set contextLength(value: number){
         this._contextLength = value;
+    }
+
+    /**
+     * memory getter
+     */
+    get memory(): BaseMemory | undefined {
+        return this._memory;
+    }
+
+    /**
+     * memory setter
+     * @param value
+     */
+    set memory(value: any){
+        this._memory = value;
     }
 
     /**
@@ -44,14 +75,23 @@ export abstract class ModelLoaders {
     abstract invoke(message: unknown): Promise<string>;
 
     /**
+     * call a chain with the model to keep the context
+     * @description This method is used to call the model
+     * @param message
+     * @return {Promise<string>}
+     */
+    abstract call(message: unknown): Promise<string>;
+
+    /**
      * Use the model as a RAG
      * @description This method is used to use the model as a RAG
      * @param message
      * @param systemPrompt
      * @param userPrompt
+     * @param threadId
      * @return {Promise<string>}
      */
-    abstract useRAG(message: unknown, systemPrompt: number, userPrompt: number): Promise<string>;
+    abstract useRAG(message: unknown, systemPrompt: number, userPrompt: number,  threadId?: string): Promise<string>;
 
     /**
      * Use the model as an Agent
@@ -59,6 +99,7 @@ export abstract class ModelLoaders {
      * @param message
      * @param systemPrompt
      * @param userPrompt
+     * @param threadId
      * @return {Promise<string>}
      */
     abstract useAgent(message: unknown, systemPrompt: number, userPrompt: number,  threadId?: string): Promise<string | undefined>;

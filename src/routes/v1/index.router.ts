@@ -1,13 +1,21 @@
 import { Application, Request, Response } from "express";
 
 // Routes
-import {globalErrorHandlerMiddlewares} from "../middlewares/global-error-handler.middlewares";
+import { globalErrorHandlerMiddlewares } from "../middlewares/global-error-handler.middlewares";
 import swaggerJSDoc from "swagger-jsdoc";
-import {OpenAPIOption} from "../../configs/openapi.configs";
-import {serve, setup} from "swagger-ui-express";
-import {chat, thread} from "../../controllers/v1/chatbot.controllers";
-import {adminRequired} from "../middlewares/admin.middlewares";
-import {embedding, embeddingFile} from "../../controllers/v1/embedding.controllers";
+import { OpenAPIOption } from "../../configs/openapi.configs";
+import {
+    serve,
+    setup
+} from "swagger-ui-express";
+import {
+    chat,
+} from "../../controllers/v1/chatbot.controllers";
+import { adminRequired } from "../middlewares/admin.middlewares";
+import {
+    embedding,
+    embeddingFile
+} from "../../controllers/v1/embedding.controllers";
 
 const API_PREFIX = "/v1";
 
@@ -113,36 +121,6 @@ export const loadRoutes = (app: Application) => {
      *         description: Successful response
      */
     app.post(`${API_PREFIX}/chat`, chat);
-
-
-    /**
-     * @swagger
-     * /v1/chat/{threadId}:
-     *   post:
-     *     summary: chat
-     *     tags: [Chat]
-     *     produces:
-     *       - application/json
-     *     parameters:
-     *        - name: threadId
-     *          description: use thread.
-     *          in: path
-     *          required: true
-     *          type: string
-     *     requestBody:
-     *      content:
-     *       application/json:
-     *         schema:
-     *           type: object
-     *           properties:
-     *             message:
-     *               description: message for LLM
-     *               type: string
-     *     responses:
-     *       '200':
-     *         description: Successful response
-     */
-    app.post(`${API_PREFIX}/chat/:threadId`, thread);
 
     /**
      * @swagger
