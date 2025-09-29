@@ -1,14 +1,16 @@
-import { ProgressBarHelpers } from "../../helpers/progress-bar.helpers";
-import { MongoDBAtlasVectorSearch } from "@langchain/mongodb";
-import { Collection, Document, ObjectId } from "mongodb";
-import { StoreLoaders } from "../store.loaders";
-import { EmbeddingSingletons } from "../../singletons/embedding.singletons";
-import { buildSummary } from "../../helpers/summary.helpers";
-import { LoggersLibs as Logger } from "../../libs/loggers/loggers.libs";
+import {ProgressBarHelpers} from "../../helpers/progress-bar.helpers";
+import {MongoDBAtlasVectorSearch} from "@langchain/mongodb";
+import {Collection, Document, ObjectId} from "mongodb";
+import {StoreLoaders} from "../store.loaders";
+import {EmbeddingSingletons} from "../../singletons/embedding.singletons";
+import {buildSummary} from "../../helpers/summary.helpers";
+import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
 import fileUpload from "express-fileupload";
 import pdf from "pdf-parse";
 import pdf2md from "@opendocsg/pdf2md";
-import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
+import {RecursiveCharacterTextSplitter} from "@langchain/textsplitters";
+import {getReportCollection} from "../connections/mongodb.connections.loaders";
+import {Document as langChainDocument} from "@langchain/core/documents";
 
 type ChunkType = {
     _id: any,
@@ -162,6 +164,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
 
                         const text = buildSummary(doc);
 
+                        // delete doublon in metadata
                         this.chunks.push({
                             _id: new ObjectId(),
                             pageContent: text,
@@ -281,6 +284,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
             if (this.topDocs.length === 0) return '';
 
             //return topdocs pageContent for LLM
+            //TODO try stringified
             return this.topDocs
                 .map((doc: { pageContent: any; }) => doc.pageContent)
         } catch (error) {
@@ -319,6 +323,68 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
                 .map((doc: { metadata: unknown; }) => buildSummary(doc.metadata))
         } catch (error) {
             Logger.error({ message: "⛔ Retrieving failed" });
+            console.error(error);
+            throw error;
+        }
+    }
+
+    /**
+     * Store a chunked report
+     * @description This method is used to process a file
+     */
+    public async storeReport(reportId: string, chunks: string[]) {
+        try {
+            const embeddings = EmbeddingSingletons.get();
+
+            const collection = await getReportCollection();
+
+            const vectorStore = new MongoDBAtlasVectorSearch(embeddings.getEmbeddingsInterface(), {
+                collection,
+                indexName: "report_vector",
+                textKey: "pageContent",
+                embeddingKey: "embedding",
+            });
+
+            const docs = chunks.map((c, i) =>
+                new langChainDocument({
+                    pageContent: c,
+                    metadata: { reportId, chunk: i },
+                })
+            );
+
+            await vectorStore.addDocuments(docs);
+            console.log(`✅ ${chunks.length} chunks stockés pour report ${reportId}`);
+            Logger.info({ message: "✅ Import finished !" });
+        } catch (error) {
+            Logger.error({ message: "⛔ Import failed" });
+            console.error(error);
+            throw error;
+        }
+    }
+
+    /**
+     * ask report
+     * @description This method is used to process a file
+     */
+    public async askReport(reportId: string) {
+        try {
+            const embeddings = EmbeddingSingletons.get();
+
+            const collection = await getReportCollection();
+
+            const vectorStore = new MongoDBAtlasVectorSearch(embeddings.getEmbeddingsInterface(), {
+                collection,
+                indexName: "report_vector",
+                textKey: "pageContent",
+                embeddingKey: "embedding",
+            });
+
+            //use retriever with 5 top document
+            const retriever = vectorStore.asRetriever({ k: 5 });
+
+            return await retriever.invoke(reportId);
+        } catch (error) {
+            Logger.error({ message: "⛔ Import failed" });
             console.error(error);
             throw error;
         }

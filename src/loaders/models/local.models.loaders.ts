@@ -80,7 +80,6 @@ export class LocalModelsLoaders extends ModelLoaders{
 
     /**
      * Chain call the model using the user message and return the output
-     * @param message
      * @return Promise<string>
      * @description This method is used to invoke the model using the user message and return the output
      */

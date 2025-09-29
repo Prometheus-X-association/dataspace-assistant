@@ -36,7 +36,7 @@ const buildZodField = (field: FieldConfig) => {
 const buildZodSchema = (schemaConfig: any) => {
     const shape: Record<string, any> = {};
 
-    if(schemaConfig.fields){
+    if(schemaConfig?.fields){
         for (const [key, config] of Object.entries<FieldConfig>(schemaConfig.fields)) {
             shape[key] = buildZodField(config);
         }
@@ -63,4 +63,4 @@ export function zodSchemaToDoc(schema: ZodObject<any>): string {
  * Offer schema
  * @description This schema is used to define the offer model
  */
-export const modelSchema= buildZodSchema(config.schema);
+export const modelSchema= buildZodSchema(config?.schema);

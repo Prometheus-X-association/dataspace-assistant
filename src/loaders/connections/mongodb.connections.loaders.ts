@@ -1,5 +1,6 @@
 import {Collection, Document, MongoClient} from "mongodb";
 import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
+import {MongoDBSaver} from "@langchain/langgraph-checkpoint-mongodb";
 
 let client: MongoClient;
 
@@ -73,4 +74,19 @@ export async function getChatHistoryCollection(): Promise<Collection> {
     return client.db(process.env.DB || process.env.VECTOR_DB).collection('chat_history');
 }
 
+/**
+ * return MongoDBSaver
+ */
+export async function getMongodbSaver(): Promise<MongoDBSaver> {
+    const client = await getMongodbConnection(process.env.MONGODB_VECTOR_URI || process.env.MONGODB_URI || '')
+    return new MongoDBSaver({ client, dbName: process.env.VECTOR_DB || process.env.DB });
+}
+
+/**
+ * return MongoDBSaver
+ */
+export async function getReportCollection(): Promise<Collection> {
+    const client = await getMongodbConnection(process.env.MONGODB_VECTOR_URI  || process.env.MONGODB_URI || '')
+    return client.db(process.env.DB || process.env.VECTOR_DB).collection('reports');
+}
 

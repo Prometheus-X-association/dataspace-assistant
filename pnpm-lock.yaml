@@ -41,6 +41,9 @@ importers:
       '@langchain/qdrant':
         specifier: ^0.1.3
         version: 0.1.3(@langchain/core@0.3.70(openai@5.12.2(ws@8.18.3)(zod@3.23.8)))(typescript@5.9.2)
+      '@langchain/tavily':
+        specifier: ^0.1.5
+        version: 0.1.5(@langchain/core@0.3.70(openai@5.12.2(ws@8.18.3)(zod@3.23.8)))
       '@langchain/textsplitters':
         specifier: ^0.1.0
         version: 0.1.0(@langchain/core@0.3.70(openai@5.12.2(ws@8.18.3)(zod@3.23.8)))
@@ -945,6 +948,12 @@ packages:
     engines: {node: '>=18'}
     peerDependencies:
       '@langchain/core': '>=0.2.21 <0.4.0'
+
+  '@langchain/tavily@0.1.5':
+    resolution: {integrity: sha512-6C8hb3d6YjlGJPdPFfaNlrUS0h6blQx4cRzCKeDdCvixcghzV8llAmuzvJSmAyALprFfvKtj+1NJb4ttj1iZ/A==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      '@langchain/core': '>=0.3.58 <0.4.0'
 
   '@langchain/textsplitters@0.1.0':
     resolution: {integrity: sha512-djI4uw9rlkAb5iMhtLED+xJebDdAG935AdP4eRTB02R7OB/act55Bj9wsskhZsvuyQRpO4O1wQOp85s6T6GWmw==}
@@ -4360,6 +4369,11 @@ snapshots:
       uuid: 10.0.0
     transitivePeerDependencies:
       - typescript
+
+  '@langchain/tavily@0.1.5(@langchain/core@0.3.70(openai@5.12.2(ws@8.18.3)(zod@3.23.8)))':
+    dependencies:
+      '@langchain/core': 0.3.70(openai@5.12.2(ws@8.18.3)(zod@3.23.8))
+      zod: 3.25.76
 
   '@langchain/textsplitters@0.1.0(@langchain/core@0.3.70(openai@5.12.2(ws@8.18.3)(zod@3.23.8)))':
     dependencies:

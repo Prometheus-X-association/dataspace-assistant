@@ -135,6 +135,22 @@ export abstract class StoreLoaders {
     abstract storeFile(): Promise<void>;
 
     /**
+     * Store a chunked report
+     * @description
+     * @abstract
+     * @return {Promise<void>}
+     */
+    abstract storeReport(reportId: string, chunks: string[]): Promise<void>;
+
+    /**
+     * Ask report
+     * @description
+     * @abstract
+     * @return {Promise<void>}
+     */
+    abstract askReport(reportId: string): Promise<any>;
+
+    /**
      * Get the retriever result
      * @description This method is used to get the retriever result
      * @abstract

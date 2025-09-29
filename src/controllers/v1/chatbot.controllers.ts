@@ -51,7 +51,7 @@ export const chat = async (req: Request, res: Response, next: NextFunction) => {
     }
 
     const useAgentAndReturnResponse = async () => {
-        const response = await model.useAgent(message, system, user, threadId);
+        const response = await model.useAgent(message, system, user, type, threadId);
         returnResponse(response);
     }
 
@@ -60,7 +60,7 @@ export const chat = async (req: Request, res: Response, next: NextFunction) => {
             case 'rag': {
                 return useRAGAndReturnResponse();
             }
-            case 'agent': {
+            case 'agent': case 'report': {
                return useAgentAndReturnResponse();
             }
             default: {
