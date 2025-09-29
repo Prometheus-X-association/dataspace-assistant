@@ -124,6 +124,22 @@ export class QdrantStoresLoaders extends StoreLoaders {
     }
 
     /**
+     * Store an embedded file
+     * @description
+     */
+    public async storeReport() {
+        throw Error('Qdrant store does not implement the process of report storage yet, use mongo atlas store instead');
+    }
+
+    /**
+     * ask report
+     * @description
+     */
+    public async askReport() {
+        throw Error('Qdrant store does not implement the process of ask report yet, use mongo atlas store instead');
+    }
+
+    /**
      * Get the similarity search
      * @description This method is used to get the similarity search
      * @param message

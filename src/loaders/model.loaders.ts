@@ -100,7 +100,8 @@ export abstract class ModelLoaders {
      * @param systemPrompt
      * @param userPrompt
      * @param threadId
+     * @param type
      * @return {Promise<string>}
      */
-    abstract useAgent(message: unknown, systemPrompt: number, userPrompt: number,  threadId?: string): Promise<string | undefined>;
+    abstract useAgent(message: unknown, systemPrompt: number, userPrompt: number,  type?: unknown,  threadId?: string): Promise<string | undefined>;
 }
