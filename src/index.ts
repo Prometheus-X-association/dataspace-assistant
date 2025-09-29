@@ -11,7 +11,7 @@ import fileUpload from "express-fileupload";
 async function start() {
     const app = express();
 
-    app.use(cors({ origin: true, credentials: true }));
+    app.use(cors({ origin: true, credentials: true, exposedHeaders: ["x-thread-id"]}));
     app.use(express.json());
 
     app.use(fileUpload());
