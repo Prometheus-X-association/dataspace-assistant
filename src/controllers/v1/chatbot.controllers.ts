@@ -3,8 +3,7 @@ import {StoreSingletons} from "../../singletons/store.singletons";
 import {ModelSingletons} from "../../singletons/model.singletons";
 import "dotenv/config";
 import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
-import {v4 as uuidv4} from 'uuid';
-
+import {UUID} from "mongodb";
 
 /**
  * Chat route
@@ -25,7 +24,7 @@ export const chat = async (req: Request, res: Response, next: NextFunction) => {
     const store = StoreSingletons.get();
     const model = ModelSingletons.get();
 
-    if(!threadId) threadId = `${uuidv4()}`;
+    if(!threadId) threadId = `${new UUID()}`;
 
     if (isNaN(system)) system = 0;
     if (isNaN(user)) user = 0;
