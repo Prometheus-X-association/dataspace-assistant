@@ -37,7 +37,7 @@ async function start() {
   loadRoutes(app);
 
   // Launch app
-  app.listen(process.env.PORT || 3000, () =>
+  app.listen(parseInt(process.env.PORT || "3000"), "0.0.0.0", () =>
     Logger.info({
       message: `🚀 Server running on http://localhost:${process.env.PORT || 3000}`,
     }),
