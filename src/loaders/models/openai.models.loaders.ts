@@ -1,13 +1,13 @@
 import { ChatOpenAI } from "@langchain/openai";
-import {ModelLoaders} from "../model.loaders";
-import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
-import {HumanMessage, SystemMessage} from "@langchain/core/messages";
-import {systemPrompt, userPrompt} from "../../helpers/prompt.helpers";
-import {StoreSingletons} from "../../singletons/store.singletons";
-import {ConversationChain} from "langchain/chains";
-import {MongoDBChatMessageHistory} from "@langchain/mongodb";
-import {getChatHistoryCollection} from "../connections/mongodb.connections.loaders";
-import {ConversationTokenBufferMemory} from "langchain/memory";
+import { ModelLoaders } from "../model.loaders";
+import { LoggersLibs as Logger } from "../../libs/loggers/loggers.libs";
+import { HumanMessage, SystemMessage } from "@langchain/core/messages";
+import { systemPrompt, userPrompt } from "../../helpers/prompt.helpers";
+import { StoreSingletons } from "../../singletons/store.singletons";
+import { ConversationChain } from "langchain/chains";
+import { MongoDBChatMessageHistory } from "@langchain/mongodb";
+import { getChatHistoryCollection } from "../connections/mongodb.connections.loaders";
+import { ConversationTokenBufferMemory } from "langchain/memory";
 
 /**
  * OpenAI Model Loaders Class
@@ -16,8 +16,7 @@ import {ConversationTokenBufferMemory} from "langchain/memory";
  * @extends ModelLoaders
  * @description This class is used to load the OpenAI model
  */
-export class OpenaiModelsLoaders extends ModelLoaders{
-
+export class OpenaiModelsLoaders extends ModelLoaders {
     /**
      * Constructor
      * @description This constructor is used to initialize the OpenAI model
@@ -25,8 +24,8 @@ export class OpenaiModelsLoaders extends ModelLoaders{
     constructor() {
         const model = new ChatOpenAI({
             model: process.env.MODEL, // Ex: "gpt-4o-mini"
-            temperature: parseInt(process.env.TEMPERATURE ?? '0.2') ,
-            openAIApiKey: process.env.OPENAI_API_KEY
+            temperature: parseInt(process.env.TEMPERATURE ?? "0.2"),
+            openAIApiKey: process.env.OPENAI_API_KEY,
         });
 
         super(model);
@@ -34,7 +33,9 @@ export class OpenaiModelsLoaders extends ModelLoaders{
         this._model = model;
         this._store = StoreSingletons.get();
 
-        this.contextLength = this.getModelContextLength(process.env.MODEL || "gpt-4o-mini")
+        this.contextLength = this.getModelContextLength(
+            process.env.MODEL || "gpt-4o-mini",
+        );
     }
 
     /**
@@ -48,7 +49,7 @@ export class OpenaiModelsLoaders extends ModelLoaders{
             "gpt-4o-mini": 128000,
             "gpt-4o": 128000,
             "gpt-4-turbo": 128000,
-            "gpt-3.5-turbo": 16000
+            "gpt-3.5-turbo": 16000,
         };
         return limits[model] || 4096;
     }
@@ -59,19 +60,20 @@ export class OpenaiModelsLoaders extends ModelLoaders{
      * @param message
      * @return {Promise<string>}
      */
-    public async invoke(message: any): Promise<string> {
-        try{
+    public async invoke(
+        message: (SystemMessage | HumanMessage)[] | string,
+    ): Promise<string> {
+        try {
             const maxChars = Math.floor(this.contextLength * 4 * 0.8);
 
-            if (typeof message === "string" && message.length > maxChars) {
+            if (message.length > maxChars) {
                 message = message.slice(0, maxChars);
             }
 
             const response = await this.model.invoke(message);
             Logger.info({ message: `💬 Message Answered.` });
             return response.content?.toString() || "";
-        } catch(error){
-            console.error(error);
+        } catch (error) {
             throw error;
         }
     }
@@ -81,9 +83,9 @@ export class OpenaiModelsLoaders extends ModelLoaders{
      * @return Promise<string>
      * @description This method is used to invoke the model using the user message and return the output
      */
-    public async call(message: any): Promise<string> {
-        try{
-            if(!this.memory) throw Error('memory not set up.')
+    public async call(message: string): Promise<string> {
+        try {
+            if (!this.memory) throw Error("memory not set up.");
 
             //use chain with model and memory
             const chain = new ConversationChain({
@@ -97,8 +99,7 @@ export class OpenaiModelsLoaders extends ModelLoaders{
             Logger.info({ message: `💬 Message Answered using memory.` });
 
             return response.response;
-        } catch(error){
-            console.error(error);
+        } catch (error) {
             throw error;
         }
     }
@@ -112,14 +113,18 @@ export class OpenaiModelsLoaders extends ModelLoaders{
      * @param threadId
      * @return {Promise<string>}
      */
-    public async useRAG(message: any, system: number, user: number, threadId?: string): Promise<string>{
+    public async useRAG(
+        message: string,
+        system: number,
+        user: number,
+        threadId?: string,
+    ): Promise<string> {
         try {
             //get tops docs results from retriever
             const contextTexts = await this.store.getRetrieverResult(message);
 
             //memory
-            if(threadId){
-
+            if (threadId) {
                 const chatHistory = new MongoDBChatMessageHistory({
                     collection: await getChatHistoryCollection(),
                     sessionId: threadId,
@@ -129,22 +134,20 @@ export class OpenaiModelsLoaders extends ModelLoaders{
                     llm: this.model,
                     memoryKey: "history",
                     returnMessages: false,
-                    chatHistory
+                    chatHistory,
                 });
 
                 return await this.call(
-                    `${systemPrompt(system)}\n${userPrompt(contextTexts, message, user)}`
+                    `${systemPrompt(system)}\n${userPrompt(contextTexts, message, user)}`,
                 );
             }
 
             //give system prompt + human message with context and message to LLM
             return await this.invoke([
                 new SystemMessage(systemPrompt(system)),
-                new HumanMessage(userPrompt(contextTexts, message, user))
+                new HumanMessage(userPrompt(contextTexts, message, user)),
             ]);
-
-        } catch(error){
-            console.error(error)
+        } catch (error) {
             throw error;
         }
     }
@@ -155,19 +158,21 @@ export class OpenaiModelsLoaders extends ModelLoaders{
      * @param message
      * @param system
      * @param user
-     * @param threadId
      * @return {Promise<string>}
      */
-    public async useAgent(message: any, system: number, user: number, threadId?: string): Promise<string>{
-        try{
+    public async useAgent(
+        message: string,
+        system: number,
+        user: number,
+    ): Promise<string> {
+        try {
             const contextTexts = await this.store.getRetrieverResult(message);
 
             return await this.invoke([
                 new SystemMessage(systemPrompt(system)),
-                new HumanMessage(userPrompt(contextTexts, message, user))
+                new HumanMessage(userPrompt(contextTexts, message, user)),
             ]);
-        } catch(error){
-            console.error(error);
+        } catch (error) {
             throw error;
         }
     }

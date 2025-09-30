@@ -9,7 +9,7 @@ import { ConversationTokenBufferMemory } from "langchain/memory";
 import { ConversationChain } from "langchain/chains";
 import {
     getChatHistoryCollection,
-    getMongodbSaver
+    getMongodbSaver,
 } from "../connections/mongodb.connections.loaders";
 import { agentWorkflow } from "../graph.loaders";
 
@@ -24,13 +24,11 @@ import { agentWorkflow } from "../graph.loaders";
  * @extends ModelLoaders
  * @description This class is used to load the Mistral model
  */
-export class MistralModelsLoaders extends ModelLoaders{
-
+export class MistralModelsLoaders extends ModelLoaders {
     constructor() {
-
         const model = new ChatMistralAI({
             model: process.env.MODEL,
-            temperature: parseInt(process.env.TEMPERATURE ?? '0.2') ,
+            temperature: parseInt(process.env.TEMPERATURE ?? "0.2"),
         });
 
         super(model);
@@ -38,7 +36,9 @@ export class MistralModelsLoaders extends ModelLoaders{
         this._model = model;
         this._store = StoreSingletons.get();
 
-        this.contextLength = this.getModelContextLength(process.env.MODEL || "mistral-medium-2508")
+        this.contextLength = this.getModelContextLength(
+            process.env.MODEL || "mistral-medium-2508",
+        );
     }
 
     /**
@@ -61,22 +61,22 @@ export class MistralModelsLoaders extends ModelLoaders{
      * @return Promise<string>
      * @description This method is used to invoke the model using the user message and return the output
      */
-    public async invoke(message: any): Promise<string> {
-        try{
+    public async invoke(message: string): Promise<string> {
+        try {
             const maxChars = Math.floor(this.contextLength * 4 * 0.8);
 
-            if (typeof message === "string" && message.length > maxChars) {
+            if (message.length > maxChars) {
                 message = message.slice(0, maxChars);
             }
 
             const response = await this.model.invoke(message);
             Logger.info({ message: `💬 Message Answered.` });
-            return Array.isArray(response.content)? response.content[0].thinking[0].text : response.content?.toString();
-        } catch(error){
-            console.error(error);
+            return Array.isArray(response.content)
+                ? response.content[0].thinking[0].text
+                : response.content?.toString();
+        } catch (error) {
             throw error;
         }
-
     }
 
     /**
@@ -84,10 +84,9 @@ export class MistralModelsLoaders extends ModelLoaders{
      * @return Promise<string>
      * @description This method is used to invoke the model using the user message and return the output
      */
-    public async call(message: any): Promise<string> {
-        try{
-
-            if(!this.memory) throw Error('memory not set up.')
+    public async call(message: string): Promise<string> {
+        try {
+            if (!this.memory) throw Error("memory not set up.");
 
             //use chain with model and memory
             const chain = new ConversationChain({
@@ -101,8 +100,7 @@ export class MistralModelsLoaders extends ModelLoaders{
             Logger.info({ message: `💬 Message Answered using memory.` });
 
             return response.response;
-        } catch(error){
-            console.error(error);
+        } catch (error) {
             throw error;
         }
     }
@@ -116,7 +114,12 @@ export class MistralModelsLoaders extends ModelLoaders{
      * @return Promise<string>
      * @description This method is used to use the model as a RAG and return the output of the model as a string
      */
-    public async useRAG(message: any, system: number, user: number, threadId?: string): Promise<string>{
+    public async useRAG(
+        message: string,
+        system: number,
+        user: number,
+        threadId?: string,
+    ): Promise<string> {
         try {
             //get tops docs results from retriever
             const contextTexts = await this.store.getRetrieverResult(message);
@@ -131,15 +134,13 @@ export class MistralModelsLoaders extends ModelLoaders{
                 llm: this.model,
                 memoryKey: "history",
                 returnMessages: false,
-                chatHistory
+                chatHistory,
             });
 
             return await this.call(
-                `${systemPrompt(system)}\n${userPrompt(contextTexts, message, user)}`
+                `${systemPrompt(system)}\n${userPrompt(contextTexts, message, user)}`,
             );
-
-        } catch(error){
-            console.error(error)
+        } catch (error) {
             throw error;
         }
     }
@@ -154,9 +155,17 @@ export class MistralModelsLoaders extends ModelLoaders{
      * @return Promise<string>
      * @description This method is used to use the model as an Agent and return the output of the model as a string
      */
-    public async useAgent(message: any, system: number, user: number, type?: string,  threadId?: string): Promise<string>{
+    public async useAgent(
+        message: string,
+        system: number,
+        user: number,
+        type?: string,
+        threadId?: string,
+    ): Promise<string> {
         try {
-            const app = agentWorkflow(type).compile({checkpointer: await getMongodbSaver()});
+            const app = agentWorkflow(type).compile({
+                checkpointer: await getMongodbSaver(),
+            });
 
             const finalState = await app.invoke(
                 {
@@ -165,19 +174,18 @@ export class MistralModelsLoaders extends ModelLoaders{
                     user,
                     userMessage: message,
                 },
-                {recursionLimit: 15, configurable: {thread_id: threadId}}
+                { recursionLimit: 15, configurable: { thread_id: threadId } },
             );
 
             //console.log(JSON.stringify(finalState, null, 2))
 
-            if(type === "report"){
+            if (type === "report") {
                 return `${finalState.report}`;
             } else {
                 return `${finalState.messages[finalState.messages.length - 1].content ?? finalState.messages[finalState.messages.length - 1]}`;
             }
         } catch (error) {
             Logger.error({ message: "⛔ Retrieving failed" });
-            console.error(error);
             throw error;
         }
     }
