@@ -196,7 +196,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
             const doc = {
               ...document,
               fileName: file.name,
-              ...(metadata ? (metadata as object) : {}),
+              ...(metadata ? JSON.parse(metadata as string) : {}),
             };
 
             const text = buildSummary(doc);
