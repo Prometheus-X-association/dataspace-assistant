@@ -1,5 +1,12 @@
-import {z, ZodObject} from "zod";
-import {getAgentConfiguration} from "../../helpers/configuration.helpers";
+import {
+    z,
+    ZodBoolean,
+    ZodNullable,
+    ZodNumber,
+    ZodObject,
+    ZodString,
+} from "zod";
+import { getAgentConfiguration } from "../../helpers/configuration.helpers";
 
 const config = getAgentConfiguration();
 
@@ -10,7 +17,11 @@ interface FieldConfig {
 }
 
 const buildZodField = (field: FieldConfig) => {
-    let base: any;
+    let base:
+        | ZodString
+        | ZodNumber
+        | ZodBoolean
+        | ZodNullable<ZodString | ZodBoolean | ZodNumber>;
 
     switch (field.type) {
         case "string":
@@ -31,19 +42,21 @@ const buildZodField = (field: FieldConfig) => {
     }
 
     return base.describe(field.description || "");
-}
+};
 
-const buildZodSchema = (schemaConfig: any) => {
+const buildZodSchema = (schemaConfig: Record<string, any>) => {
     const shape: Record<string, any> = {};
 
-    if(schemaConfig?.fields){
-        for (const [key, config] of Object.entries<FieldConfig>(schemaConfig.fields)) {
+    if (schemaConfig?.fields) {
+        for (const [key, config] of Object.entries<FieldConfig>(
+            schemaConfig.fields,
+        )) {
             shape[key] = buildZodField(config);
         }
     }
 
     return z.object(shape);
-}
+};
 
 export function zodSchemaToDoc(schema: ZodObject<any>): string {
     const shape = schema.shape;
@@ -63,4 +76,4 @@ export function zodSchemaToDoc(schema: ZodObject<any>): string {
  * Offer schema
  * @description This schema is used to define the offer model
  */
-export const modelSchema= buildZodSchema(config?.schema);
+export const modelSchema = buildZodSchema(config?.schema);

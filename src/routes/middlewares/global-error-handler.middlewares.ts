@@ -1,20 +1,20 @@
 import { Request, Response, NextFunction } from "express";
-import {ReferenceTypeErrors} from "../../errors/reference-type.errors";
-import {BadRequestErrors} from "../../errors/bad-request.errors";
+import { ReferenceTypeErrors } from "../../errors/reference-type.errors";
+import { BadRequestErrors } from "../../errors/bad-request.errors";
 
 /**
  * Middleware to globaly handle error
- * @param err 
- * @param req 
- * @param res 
- * @param next 
- * @returns 
+ * @param err
+ * @param req
+ * @param res
+ * @param next
+ * @returns
  */
 export const globalErrorHandlerMiddlewares = (
   err: Error,
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   if (err instanceof ReferenceTypeErrors) {
     return res.status(400).json({

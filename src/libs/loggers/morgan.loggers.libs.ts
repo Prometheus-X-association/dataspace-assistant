@@ -1,32 +1,32 @@
-import { Request } from 'express';
-import morgan from 'morgan';
-import { LoggersLibs as Logger } from './loggers.libs';
+import { Request } from "express";
+import morgan from "morgan";
+import { LoggersLibs as Logger } from "./loggers.libs";
 
 const URLS_TO_SKIP = [
-    'web',
-    'favicon.ico',
-    'vt-admin',
-    'images',
-    'android',
-    'css',
-    'javascripts',
-    'stylesheets',
+  "web",
+  "favicon.ico",
+  "vt-admin",
+  "images",
+  "android",
+  "css",
+  "javascripts",
+  "stylesheets",
 ];
 
 // Override the stream method with Logger
 const stream = {
-    write: (message: string) => Logger.morganLog(message),
+  write: (message: string) => Logger.morganLog(message),
 };
 
 // Function to determine if logging is skipped
 const skip = (req: Request) => {
-    // Skip navigation
-    for (const url of URLS_TO_SKIP) {
-        if (req.originalUrl.startsWith('/' + url)) return true;
-    }
+  // Skip navigation
+  for (const url of URLS_TO_SKIP) {
+    if (req.originalUrl.startsWith("/" + url)) return true;
+  }
 
-    if (req.originalUrl === '/') return true;
-    return false;
+  if (req.originalUrl === "/") return true;
+  return false;
 };
 
-export const morganLoggersLibs = morgan('combined', { stream, skip });
+export const morganLoggersLibs = morgan("combined", { stream, skip });

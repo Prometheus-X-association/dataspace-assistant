@@ -1,74 +1,71 @@
-import { NextFunction, Request, Response } from 'express';
-import {StoreSingletons} from "../../singletons/store.singletons";
-import {LoggersLibs as Logger} from "../../libs/loggers/loggers.libs";
+import { Request, Response } from "express";
+import { StoreSingletons } from "../../singletons/store.singletons";
+import { LoggersLibs as Logger } from "../../libs/loggers/loggers.libs";
 
 /**
  * Embedding route
  * @description This route is used to embed the documents in the database
  * @param req
  * @param res
- * @param next
  * @return {Promise<void>}
  */
-export const embedding = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try{
-        //Get the store Singleton
-        const store = StoreSingletons.get();
+export const embedding = async (req: Request, res: Response): Promise<void> => {
+  try {
+    //Get the store Singleton
+    const store = StoreSingletons.get();
 
-        //prepare the collection by creating a summary of each document
-        const docs = await store.prepare();
+    //prepare the collection by creating a summary of each document
+    const docs = await store.prepare();
 
-        //response
-        res.status(200).json({total_docs: docs});
+    //response
+    res.status(200).json({ total_docs: docs });
 
-        //embed the summary and store it in database
-        await store.store();
-
-    } catch(err){
-        Logger.error({ message: "⛔ Embedding failed" });
-        res.status(500).json({message: `${err}`});
-    }
-}
+    //embed the summary and store it in database
+    await store.store();
+  } catch (err) {
+    Logger.error({ message: "⛔ Embedding failed" });
+    res.status(500).json({ message: `${err}` });
+  }
+};
 
 /**
  * Embedding a file to the vector collection
  * @description This route is used to embed the documents in the database
  * @param req
  * @param res
- * @param next
  * @return {Promise<void>}
  */
-export const embeddingFile = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try{
+export const embeddingFile = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const { metadata } = req.body;
 
-        const { metadata } = req.body;
+    //Get file from requests
+    const files = req.files;
 
-        //Get file from requests
-        const files = req.files;
-
-        //return error if file field doesn't exist
-        if(!files || !files?.file)
-        {
-           res.status(404).json({ message: 'File was not found' });
-           return;
-        }
-
-        const file = files?.file;
-
-        //Get the store Singleton
-        const store = StoreSingletons.get();
-
-        //prepare the collection by creating a summary of each document
-        const chunks = await store.prepareFile(file, metadata);
-
-        //response
-        res.status(200).json({total_chunks: chunks});
-
-        //embed the summary and store it in database
-        await store.storeFile();
-
-    } catch(err){
-        Logger.error({ message: "⛔ Embedding failed" });
-        res.status(500).json({message: `${err}`});
+    //return error if file field doesn't exist
+    if (!files || !files?.file) {
+      res.status(404).json({ message: "File was not found" });
+      return;
     }
-}
+
+    const file = files?.file;
+
+    //Get the store Singleton
+    const store = StoreSingletons.get();
+
+    //prepare the collection by creating a summary of each document
+    const chunks = await store.prepareFile(file, metadata);
+
+    //response
+    res.status(200).json({ total_chunks: chunks });
+
+    //embed the summary and store it in database
+    await store.storeFile();
+  } catch (err) {
+    Logger.error({ message: "⛔ Embedding failed" });
+    res.status(500).json({ message: `${err}` });
+  }
+};
