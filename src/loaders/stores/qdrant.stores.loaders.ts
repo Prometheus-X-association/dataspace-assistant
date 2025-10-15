@@ -17,13 +17,9 @@ export class QdrantStoresLoaders extends StoreLoaders {
    * Constructor
    * @description This constructor is used to initialize the Qdrant stores
    * @param collection
-   * @param vectorCollection
    */
-  constructor(
-    collection: Collection<Document>,
-    vectorCollection?: Collection<Document>,
-  ) {
-    super(collection, vectorCollection);
+  constructor(collection: Collection<Document>) {
+    super(collection);
   }
 
   /**
@@ -216,6 +212,18 @@ export class QdrantStoresLoaders extends StoreLoaders {
       return this.topDocs.map(
         (doc: { pageContent: string }) => doc.pageContent,
       );
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * get all collection document
+   * @description This method is used to process a file
+   */
+  public async getCollectionDocuments(collection: any) {
+    try {
+      return await collection.find().toArray();
     } catch (error) {
       throw error;
     }

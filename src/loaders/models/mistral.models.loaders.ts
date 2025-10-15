@@ -12,6 +12,7 @@ import {
     getMongodbSaver,
 } from "../connections/mongodb.connections.loaders";
 import { agentWorkflow } from "../graph.loaders";
+import { randomUUID } from "node:crypto";
 
 /**
  * Mistral Model Loaders Class
@@ -169,7 +170,12 @@ export class MistralModelsLoaders extends ModelLoaders {
 
             const finalState = await app.invoke(
                 {
-                    messages: [new HumanMessage(message)],
+                    messages: [
+                        new HumanMessage({
+                            id: randomUUID(),
+                            content: message,
+                        }),
+                    ],
                     system,
                     user,
                     userMessage: message,
@@ -177,10 +183,8 @@ export class MistralModelsLoaders extends ModelLoaders {
                 { recursionLimit: 15, configurable: { thread_id: threadId } },
             );
 
-            //console.log(JSON.stringify(finalState, null, 2))
-
             if (type === "report") {
-                return `${finalState.report}`;
+                return `${finalState.suggestion || finalState.report}`;
             } else {
                 return `${finalState.messages[finalState.messages.length - 1].content ?? finalState.messages[finalState.messages.length - 1]}`;
             }

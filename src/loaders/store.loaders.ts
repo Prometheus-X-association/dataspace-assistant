@@ -11,18 +11,13 @@ import { EmbeddingSingletons } from "../singletons/embedding.singletons";
  */
 export abstract class StoreLoaders {
   protected _collection: Collection<MongoDocument>;
-  protected _vectorCollection: Collection<MongoDocument> | undefined;
   private _topDocs: any;
   private _embeddings: EmbeddingLoaders;
   private _docs: { _id: any; pageContent: string }[] = [];
   private _chunks: any[] = [];
 
-  protected constructor(
-    collection: Collection<MongoDocument>,
-    vectorCollection?: Collection<MongoDocument>,
-  ) {
+  protected constructor(collection: Collection<MongoDocument>) {
     this._collection = collection;
-    this._vectorCollection = vectorCollection;
     this._embeddings = EmbeddingSingletons.get();
   }
 
@@ -31,13 +26,6 @@ export abstract class StoreLoaders {
    */
   get collection(): Collection<MongoDocument> {
     return this._collection;
-  }
-
-  /**
-   * vectorCollection getter
-   */
-  get vectorCollection(): Collection<MongoDocument> | undefined {
-    return this._vectorCollection;
   }
 
   /**
@@ -130,7 +118,7 @@ export abstract class StoreLoaders {
    * @abstract
    * @return {Promise<void>}
    */
-  abstract storeFile(): Promise<void>;
+  abstract storeFile(name: string): Promise<void>;
 
   /**
    * Store a chunked report
@@ -154,7 +142,10 @@ export abstract class StoreLoaders {
    * @abstract
    * @return {Promise<any>}
    */
-  abstract getRetrieverResult(message: string): Promise<object[] | string[]>;
+  abstract getRetrieverResult(
+    message: string,
+    collection?: Collection<MongoDocument>,
+  ): Promise<object[] | string[]>;
 
   /**
    * Get the similarity search
@@ -163,4 +154,14 @@ export abstract class StoreLoaders {
    * @return {Promise<any>}
    */
   abstract getSimilaritySearch(message: string): Promise<object[] | string[]>;
+
+  /**
+   * Get all documents
+   * @description This method is used to get all documents of collection
+   * @abstract
+   * @return {Promise<any>}
+   */
+  abstract getCollectionDocuments(
+    collection: Collection<MongoDocument>,
+  ): Promise<object[] | string[]>;
 }

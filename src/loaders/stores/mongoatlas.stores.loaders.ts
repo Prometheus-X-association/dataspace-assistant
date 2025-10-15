@@ -35,13 +35,9 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
    * Constructor
    * @description This constructor is used to initialize the Mongo Atlas stores
    * @param collection
-   * @param vectorCollection
    */
-  constructor(
-    collection: Collection<Document>,
-    vectorCollection?: Collection<Document>,
-  ) {
-    super(collection, vectorCollection);
+  constructor(collection: Collection<Document>) {
+    super(collection);
     this.embeddings = EmbeddingSingletons.get();
   }
 
@@ -88,7 +84,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
       const totalBatches = Math.ceil(this.docs.length / 100);
 
       Logger.debug({
-        message: `▶️ Import starting in collection ${this.vectorCollection?.collectionName || this.collection.collectionName}...`,
+        message: `▶️ Import starting in collection ${this.collection.collectionName}...`,
       });
 
       const updateDocProgressBar = new ProgressBarHelpers(
@@ -103,54 +99,28 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
           batch.map((doc: { pageContent: string }) => doc.pageContent),
         );
 
-        if (this.vectorCollection) {
-          const bulkOps = batch.map(
-            (
-              doc: {
-                _id: string;
-                pageContent: string;
-                metadata: object;
-              },
-              idx: string | number,
-            ) => ({
-              updateOne: {
-                filter: { _id: doc._id },
-                update: {
-                  $set: {
-                    embedding: vectors[idx],
-                    pageContent: doc.pageContent,
-                    ...doc.metadata,
-                  },
+        const bulkOps = batch.map(
+          (
+            doc: {
+              _id: string;
+              pageContent: string;
+              metadata: object;
+            },
+            idx: string | number,
+          ) => ({
+            updateOne: {
+              filter: { _id: doc._id },
+              update: {
+                $set: {
+                  embedding: vectors[idx],
+                  pageContent: doc.pageContent,
                 },
-                upsert: true,
               },
-            }),
-          );
-          await this.vectorCollection.bulkWrite(bulkOps);
-        } else {
-          const bulkOps = batch.map(
-            (
-              doc: {
-                _id: string;
-                pageContent: string;
-                metadata: object;
-              },
-              idx: string | number,
-            ) => ({
-              updateOne: {
-                filter: { _id: doc._id },
-                update: {
-                  $set: {
-                    embedding: vectors[idx],
-                    pageContent: doc.pageContent,
-                  },
-                },
-                upsert: true,
-              },
-            }),
-          );
-          await this.collection.bulkWrite(bulkOps);
-        }
+              upsert: true,
+            },
+          }),
+        );
+        await this.collection.bulkWrite(bulkOps);
 
         updateDocProgressBar.update();
       }
@@ -230,14 +200,14 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
    * Store an embedded file
    * @description This method is used to process a file
    */
-  public async storeFile() {
+  public async storeFile(name: string) {
     try {
       if (this.chunks.length === 0) throw Error("No file chunked");
 
       const totalBatches = Math.ceil(this.chunks.length / 10);
 
       Logger.debug({
-        message: `▶️ Import starting in collection ${this.vectorCollection?.collectionName || this.collection.collectionName}...`,
+        message: `▶️ Import starting in collection ${this.collection.collectionName}...`,
       });
 
       const updateDocProgressBar = new ProgressBarHelpers(
@@ -258,29 +228,16 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
           Logger.error({ message: err as unknown as string });
         }
 
-        if (this.vectorCollection) {
-          const bulkOps = batch.map((doc: ChunkType, idx: string | number) => ({
-            updateOne: {
-              filter: { _id: doc._id },
-              update: {
-                $set: { embedding: vectors[idx], ...doc },
-              },
-              upsert: true,
+        const bulkOps = batch.map((doc: ChunkType, idx: string | number) => ({
+          updateOne: {
+            filter: { _id: doc._id },
+            update: {
+              $set: { embedding: vectors[idx], ...doc },
             },
-          }));
-          await this.vectorCollection.bulkWrite(bulkOps);
-        } else {
-          const bulkOps = batch.map((doc: ChunkType, idx: string | number) => ({
-            updateOne: {
-              filter: { _id: doc._id },
-              update: {
-                $set: { embedding: vectors[idx], ...doc },
-              },
-              upsert: true,
-            },
-          }));
-          await this.collection.bulkWrite(bulkOps);
-        }
+            upsert: true,
+          },
+        }));
+        await this.collection.bulkWrite(bulkOps);
 
         updateDocProgressBar.update();
       }
@@ -298,10 +255,12 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
    * Get the retriever result
    * @description This method is used to get the retriever result
    * @param message
+   * @param collection
    * @return {Promise<any>}
    */
   public async getRetrieverResult(
     message: string,
+    collection?: Collection<Document>,
   ): Promise<object[] | string[]> {
     try {
       //get embedding
@@ -311,7 +270,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
       const vectorStore = new MongoDBAtlasVectorSearch(
         embeddings.getEmbeddingsInterface(),
         {
-          collection: this.vectorCollection || this.collection,
+          collection: collection || this.collection,
           indexName: process.env.EMBEDDING_INDEX_NAME || "embedding",
           textKey: "pageContent",
           embeddingKey: "embedding",
@@ -356,7 +315,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
       const vectorStore = new MongoDBAtlasVectorSearch(
         embeddings.getEmbeddingsInterface(),
         {
-          collection: this.vectorCollection || this.collection,
+          collection: this.collection,
           indexName: "embedding",
           textKey: "pageContent",
           embeddingKey: "embedding",
@@ -440,6 +399,20 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
       return await retriever.invoke(reportId);
     } catch (error) {
       Logger.error({ message: "⛔ Import failed" });
+      throw error;
+    }
+  }
+
+  /**
+   * get all collection document
+   * @description This method is used to process a file
+   */
+  public async getCollectionDocuments(collection: Collection<Document>) {
+    try {
+      return await collection
+        .find({}, { projection: { embedding: 0 } })
+        .toArray();
+    } catch (error) {
       throw error;
     }
   }

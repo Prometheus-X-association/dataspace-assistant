@@ -11,42 +11,34 @@ let client: MongoClient;
 
 export async function initConnection(): Promise<{
   collection: Collection<Document>;
-  vectorCollection: Collection<Document>;
 }> {
   //Get collection
   const client = await getMongodbConnection(process.env.MONGODB_URI || "");
-  const clientVector = await getMongodbConnection(
-    process.env.VECTOR_URI || process.env.MONGODB_URI || "",
-  );
+
   const collection = client
     .db(process.env.DB)
     .collection(process.env.COLLECTION!);
-  const vectorCollection = clientVector
-    .db(process.env.VECTOR_DB || process.env.DB)
-    .collection(process.env.VECTOR_COLLECTION! || process.env.COLLECTION!);
 
-  const vectorCollections = await clientVector
-    .db(process.env.VECTOR_DB || process.env.DB)
+  const collections = await client
+    .db(process.env.DB)
     .listCollections()
     .toArray();
-  const vectorCollectionsName = vectorCollections.map((el) => el.name);
+  const collectionsName = collections.map((el) => el.name);
 
   //Create vector collection if this does not exist
-  if (!vectorCollectionsName.includes(process.env.VECTOR_COLLECTION!)) {
-    await clientVector
-      .db(process.env.VECTOR_DB || process.env.DB)
-      .createCollection(process.env.VECTOR_COLLECTION!);
+  if (!collectionsName.includes(process.env.COLLECTION!)) {
+    await client.db(process.env.DB).createCollection(process.env.COLLECTION!);
   }
 
   //Get search indexes name
-  const searchIndexes = await vectorCollection.listSearchIndexes().toArray();
+  const searchIndexes = await collection.listSearchIndexes().toArray();
   const searchIndexesName = searchIndexes.map((el) => el.name);
 
   //create search indexes named embedding if it doesn't exist
   if (
     !searchIndexesName.includes(process.env.EMBEDDING_INDEX_NAME || "embedding")
   ) {
-    await vectorCollection.createSearchIndex({
+    await collection.createSearchIndex({
       name: process.env.EMBEDDING_INDEX_NAME || "embedding",
       definition: {
         fields: [
@@ -62,7 +54,7 @@ export async function initConnection(): Promise<{
     });
   }
 
-  return { collection, vectorCollection };
+  return { collection };
 }
 
 /**
@@ -118,4 +110,64 @@ export async function getReportCollection(): Promise<Collection> {
   return client
     .db(process.env.DB || process.env.VECTOR_DB)
     .collection("reports");
+}
+
+/**
+ * return file_vector collection
+ */
+export async function getFileVectorCollection(): Promise<Collection> {
+  const client = await getMongodbConnection(
+    process.env.MONGODB_VECTOR_URI || process.env.MONGODB_URI || "",
+  );
+  return client
+    .db(process.env.DB || process.env.VECTOR_DB)
+    .collection("file_vector");
+}
+
+/**
+ * return knowledge_vector collection
+ */
+export async function getKnowledgeVectorCollection(): Promise<Collection> {
+  const client = await getMongodbConnection(
+    process.env.MONGODB_VECTOR_URI || process.env.MONGODB_URI || "",
+  );
+  return client
+    .db(process.env.DB || process.env.VECTOR_DB)
+    .collection("knowledge_vector");
+}
+
+/**
+ * return building_blocks_vector collection
+ */
+export async function getBuildingBlockCollection(): Promise<Collection> {
+  const client = await getMongodbConnection(
+    process.env.MONGODB_VECTOR_URI || process.env.MONGODB_URI || "",
+  );
+  return client
+    .db(process.env.DB || process.env.VECTOR_DB)
+    .collection("building_blocks_vector");
+}
+
+/**
+ * return file_vector collection
+ */
+export async function getOfferVectorCollection(): Promise<Collection> {
+  const client = await getMongodbConnection(
+    process.env.MONGODB_VECTOR_URI || process.env.MONGODB_URI || "",
+  );
+  return client
+    .db(process.env.DB || process.env.VECTOR_DB)
+    .collection("offers_vector");
+}
+
+/**
+ * return file_vector collection
+ */
+export async function getOnboardingVectorCollection(): Promise<Collection> {
+  const client = await getMongodbConnection(
+    process.env.MONGODB_VECTOR_URI || process.env.MONGODB_URI || "",
+  );
+  return client
+    .db(process.env.DB || process.env.VECTOR_DB)
+    .collection("onboarding_vector");
 }
