@@ -2,12 +2,16 @@ import { TavilySearch } from "@langchain/tavily";
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { StoreSingletons } from "../singletons/store.singletons";
-import { SystemMessage } from "@langchain/core/messages";
-import { ModelSingletons } from "../singletons/model.singletons";
 import "../configs/index.configs";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
 import { GraphState } from "./configuration.loaders";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
+import {
+  getBuildingBlockCollection,
+  getFileVectorCollection,
+  getKnowledgeVectorCollection,
+  getOfferVectorCollection,
+} from "./connections/mongodb.connections.loaders";
 
 /**
  * Tavily web search tool
@@ -36,7 +40,7 @@ const askHumanTool = tool(
 /**
  * Tool for the synthesis agent
  */
-const synthesisOffersSearchTool = tool(
+const offersSearchAgentTool = tool(
   async (args) => {
     // fetch chat from synthesis agent
     const resp = await fetch(process.env.SYNTHESIS_OFFER_URL!, {
@@ -61,7 +65,10 @@ const synthesisOffersSearchTool = tool(
 const searchBlueprintsTool = tool(
   async (input) => {
     const store = StoreSingletons.get();
-    return await store.getRetrieverResult(input as unknown as string);
+    return await store.getRetrieverResult(
+      input as unknown as string,
+      await getFileVectorCollection(),
+    );
   },
   {
     name: "search_blueprints",
@@ -73,27 +80,80 @@ const searchBlueprintsTool = tool(
 );
 
 /**
- * Generate use case tool
+ * Building Block tool
  */
-const generateUseCaseTool = tool(
+const searchBuildingBlockTool = tool(
   async (input) => {
-    const systemMsg = new SystemMessage(
-      "You are a senior product analyst. Create a precise, actionable software use case from the provided analysis and web findings. Output concise JSON only.",
+    const store = StoreSingletons.get();
+    return await store.getCollectionDocuments(
+      await getBuildingBlockCollection(),
     );
-
-    const model = ModelSingletons.get();
-
-    return await model.invoke([systemMsg, input]);
   },
   {
-    name: "generate_use_case",
-    description:
-      "After performing a web search and LLM analysis, convert the findings into a structured use case JSON. Input: { analysis: string, web_results?: Array<{title,url,snippet,content}>, query?: string }",
+    name: "search_building_block",
+    description: "Search MongoDB by exact text match",
     schema: z
       .string()
-      .describe(
-        "interpretation produced by the LLM from prior research results.",
-      ),
+      .describe("The query to search for in MongoDB by exact text match."),
+  },
+);
+
+/**
+ * Knowledge tool
+ */
+const knowledgeTool = tool(
+  async (input) => {
+    const store = StoreSingletons.get();
+    return await store.getCollectionDocuments(
+      await getKnowledgeVectorCollection(),
+    );
+  },
+  {
+    name: "search_knowledge",
+    description: "Search MongoDB by exact text match",
+    schema: z
+      .string()
+      .describe("The query to search for in MongoDB by exact text match."),
+  },
+);
+
+/**
+ * synthesis offer tool
+ */
+const synthesisOffersSearchTool = tool(
+  async (input) => {
+    const store = StoreSingletons.get();
+    return await store.getRetrieverResult(
+      input as unknown as string,
+      await getOfferVectorCollection(),
+    );
+  },
+  {
+    name: "search_offers",
+    description: "Search MongoDB by exact text match",
+    schema: z
+      .string()
+      .describe("The query to search for in MongoDB by exact text match."),
+  },
+);
+
+/**
+ * Onboarding tool
+ */
+const onboardingSearchTool = tool(
+  async (input) => {
+    const store = StoreSingletons.get();
+    return await store.getRetrieverResult(
+      input as unknown as string,
+      await getOfferVectorCollection(),
+    );
+  },
+  {
+    name: "search_onboarding",
+    description: "Search MongoDB by exact text match",
+    schema: z
+      .string()
+      .describe("The query to search for in MongoDB by exact text match."),
   },
 );
 
@@ -152,9 +212,12 @@ const TOOLS = [
   askHumanTool,
   synthesisOffersSearchTool,
   searchBlueprintsTool,
-  generateUseCaseTool,
   chunkMessagesTool,
   searchInReportTool,
+  offersSearchAgentTool,
+  onboardingSearchTool,
+  searchBuildingBlockTool,
+  knowledgeTool,
 ];
 
 const toolNode = new ToolNode<typeof GraphState.State>(TOOLS);
@@ -164,9 +227,12 @@ export {
   askHumanTool,
   synthesisOffersSearchTool,
   searchBlueprintsTool,
-  generateUseCaseTool,
   TOOLS,
   toolNode,
   chunkMessagesTool,
   searchInReportTool,
+  offersSearchAgentTool,
+  onboardingSearchTool,
+  searchBuildingBlockTool,
+  knowledgeTool,
 };

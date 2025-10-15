@@ -1,11 +1,16 @@
 import yaml from "js-yaml";
 import fs from "node:fs";
 import path from "path";
-import { Logger } from "../libs/loggers/index.loggers.libs";
 
 interface IConfiguration {
   summary: string[];
   systemPrompt: string[];
+  prepareQueryPrompt: string[];
+  interpretSearchPrompt: string[];
+  chatbotSearchPrompt: string[];
+  validateQueryPrompt: string[];
+  summarizeMessagesPrompt: string[];
+  generateUseCasePrompt: string[];
   schema: Record<string, any>[];
   userPrompt: string[];
 }
@@ -21,11 +26,7 @@ export const getAgentConfiguration = (): IConfiguration => {
 
   if (fs.existsSync(agent)) {
     configuration = yaml.load(fs.readFileSync(agent, "utf8")) as IConfiguration;
-    Logger.info({ message: "✅ agent.yaml found" });
   } else {
-    Logger.warn({
-      message: "❌ agent.yaml not found, using agent.sample.yaml by default",
-    });
     configuration = yaml.load(
       fs.readFileSync(sample, "utf8"),
     ) as IConfiguration;

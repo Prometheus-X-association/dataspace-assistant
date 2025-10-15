@@ -12,6 +12,7 @@ import { Logger } from "./libs/loggers/index.loggers.libs";
 async function start() {
   const app = express();
 
+  //Cors + expose headers
   app.use(
     cors({
       origin: true,
@@ -22,14 +23,15 @@ async function start() {
 
   app.use(express.json());
 
+  //allow the file upload
   app.use(fileUpload());
 
   // Get collections
-  const { collection, vectorCollection } = await initConnection();
+  const { collection } = await initConnection();
 
   // Init Singletons
   EmbeddingSingletons.init();
-  StoreSingletons.init(collection, vectorCollection);
+  StoreSingletons.init(collection);
   // Model depend on store + embedding init
   ModelSingletons.init();
 

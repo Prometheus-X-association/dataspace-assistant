@@ -40,7 +40,7 @@ export const embeddingFile = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { metadata } = req.body;
+    const { metadata, collectionName } = req.body;
 
     //Get file from requests
     const files = req.files;
@@ -63,7 +63,7 @@ export const embeddingFile = async (
     res.status(200).json({ total_chunks: chunks });
 
     //embed the summary and store it in database
-    await store.storeFile();
+    await store.storeFile(collectionName);
   } catch (err) {
     Logger.error({ message: "⛔ Embedding failed" });
     res.status(500).json({ message: `${err}` });
