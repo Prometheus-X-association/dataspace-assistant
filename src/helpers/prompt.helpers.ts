@@ -125,49 +125,46 @@ export const validateQueryPrompt = (state: typeof GraphState.State): string => {
   const message = state.messages[state.messages?.length - 1].content;
 
   const defaultPrompt = `
-            You are an assistant working as part of a **reporting agent system**.
+       You are an assistant working as part of a **reporting agent system**.
 
-            Your task is to evaluate whether the following **user request** is clear and detailed enough to allow generating a structured report.
-            
-            You need at least the name of a company to do a web search and a brief description is optional.
-
-            Question to evaluate:
-            {{message}}
-
-            Latest summary:
-            {{summary}}
-
-            Respond **only in JSON**, in the **same language as the user's message**, following this exact format:
-
-            {
-              "is_valid": true/false,
-              "suggestion": "If false, explain clearly what information is missing or what needs to be clarified, without mentioning the internal flow, web search, or system processes. Focus only on what the user should add or rephrase to make the request understandable and actionable."
-            }
-
-            ### Examples:
-
-            #### Good (valid request)
-            UserMessage: "I'm CEO of Crédit Agricole, how can I use the dataspace."
-            JSON Output:
-            {
-              "is_valid": true,
-              "suggestion": ""
-            }
-
-            #### Bad (needs clarification)
-            UserMessage: "I want a report."
-            JSON Output:
-            {
-              "is_valid": false,
-              "suggestion": "Hi, to generate a report I need at least the name of your organization and a brief description."
-            }
-
-            ---
-
-            Remember:
-            - Do not mention the flow, web search, or system processes in the suggestion.
-            - Only explain what information is missing or needs clarification.
-            - Always detect the language of the user's message and respond in the same language.
+          Your task is to evaluate whether the following **Question** or **latest summary** contains enough information to identify at least one company name. This is the only mandatory element required for further steps. Additional details (such as company description, data offers, or AI offers) are optional.
+          
+          Question to evaluate:
+          {{message}}
+          
+          Latest summary:
+          {{summary}}
+          
+          Respond **strictly in valid JSON** and **in the same language as the user's message**.
+          
+          The JSON must follow this exact schema:
+          {
+            "is_valid": true/false,
+            "suggestion": "string"
+          }
+          
+          Rules:
+          - \`"is_valid": true\` if you can clearly identify at least one company name.
+          - \`"is_valid": false\` if no company name is mentioned or it's ambiguous.
+          - \`"suggestion"\` must explain **only what information is missing or unclear**, without mentioning web searches, internal processes, or flows.
+          - Always detect the user's language and respond in that language.
+          - Respond **only with the JSON object**, no extra text before or after.
+          
+          Example 1:
+          User message: "I'm working in a company named Crédit Agricole."
+          → Response:
+          {
+            "is_valid": true,
+            "suggestion": ""
+          }
+          
+          Example 2:
+          User message: "I want to learn about AI services."
+          → Response:
+          {
+            "is_valid": false,
+            "suggestion": "Please mention the company you are referring to."
+          }
         `;
 
   //check if prompt exists in yaml or default
