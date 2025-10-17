@@ -82,6 +82,86 @@ function shouldContinue(state: typeof GraphState.State) {
 }
 
 /**
+ * summarize history messages
+ * @param state
+ */
+async function summarizeMessages(state: typeof GraphState.State) {
+  try {
+    const { messages } = state;
+    if (messages.length > 5) {
+      const model = ModelSingletons.get();
+      Logger.info({ message: "🛒 Executing summarizeMessages" });
+      const summaryPrompt = [
+        new SystemMessage(summarizeMessagesPrompt()),
+        new HumanMessage({
+          content: messages
+            .map((m) => `user: ${m?.content || m.content}`)
+            .join("\n"),
+        }),
+      ];
+
+      const summaryResponse = await model.invoke(summaryPrompt);
+
+      const id = randomUUID();
+
+      const summarizedMessage = new SystemMessage({
+        id: id,
+        content: `Conversation summary: ${summaryResponse}`,
+      });
+
+      const toRemove = messages.map(
+        (m) => new RemoveMessage({ id: m?.id || "" }),
+      );
+      return {
+        latestSummary: id,
+        messages: [summarizedMessage, ...toRemove],
+      };
+    }
+    return {
+      ...state,
+      ...messages,
+    };
+  } catch (error) {
+    Logger.error({ message: (error as unknown as any).message });
+    return { ...state, messages: "error", error };
+  }
+}
+
+/**
+ * Report agent Workflow
+ * validate the user Message or ask to clarify
+ */
+const validateQuery = new RunnableLambda({
+  func: async (state: any) => {
+    try {
+      Logger.info({ message: "🔎 Executing validateQuery" });
+      //get model
+      const model = ModelSingletons.get();
+      //llm invoke
+      const response = await model.invoke(validateQueryPrompt(state));
+
+      //parse response
+      const parsed = JSON.parse(response);
+
+      Logger.log({
+        message: `⤷ User input is valid: ${parsed.is_valid}`,
+      });
+      if (!parsed.is_valid) {
+        Logger.log({ message: `⤷ suggestion: ${parsed.suggestion}` });
+      }
+
+      return {
+        ...state,
+        ...parsed,
+      };
+    } catch (error) {
+      Logger.error({ message: (error as unknown as any).message });
+      return { ...state, parsed: "error", error };
+    }
+  },
+});
+
+/**
  * Report agent workflow
  * Use the LLM to prepare the message of the user to perform a web search
  * @description use state.userMessage and output state.query
@@ -96,6 +176,7 @@ async function prepareQuery(state: typeof GraphState.State) {
       new HumanMessage(state.userMessage),
     ];
     const query = await model.invoke(prompt);
+    Logger.log({ message: `⤷ Search query: ${query.content}` });
     return { ...state, query: String(query.content) };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -113,6 +194,7 @@ async function webSearch(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "🌐 Executing webSearch" });
     const results = await webSearchTool.invoke({ query: state.query });
+    // Logger.log({ message: `⤷ Results length: ${results.length}` });
     return { ...state, webResults: results };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -135,6 +217,7 @@ async function interpretSearch(state: typeof GraphState.State) {
       new HumanMessage(JSON.stringify(state.webResults)),
     ];
     const interpretation = await model.invoke(prompt);
+    // Logger.log({ message: `⤷ Results interpretation: ${interpretation}` });
     return { ...state, interpretation: String(interpretation) };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -194,7 +277,13 @@ async function chatbotSearch(state: typeof GraphState.State) {
     ];
     const interpretation = await model.invoke(prompt);
 
+    // Logger.log({ message: `⤷ Use cases interpreted using : ${JSON.stringify(interpretation, null, 2)}` });
+
+    Logger.info({ message: "🤖 Asking synthesis agent" });
+
     const chatbotResults = await offersSearchAgentTool.invoke(interpretation);
+
+    // Logger.log({ message: `⤷ Synthesis results: ${JSON.stringify(chatbotResults, null, 2)}` });
     return { ...state, chatbotResults };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -214,6 +303,7 @@ async function buildingBlocks(state: typeof GraphState.State) {
     const buildingBlocks = await searchBuildingBlockTool.invoke(
       state.interpretation,
     );
+    Logger.log({ message: `⤷ Building blocks retrieved` });
     return { ...state, buildingBlocks };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -231,6 +321,7 @@ async function knowledge(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "💡 Executing knowledge" });
     const knowledge = await knowledgeTool.invoke(state.interpretation);
+    Logger.log({ message: `⤷ Knowledge base retrieved` });
     return { ...state, knowledge };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -296,7 +387,7 @@ async function generateReport(state: typeof GraphState.State) {
  * use store to store chunk of report
  * @param state
  */
-async function storeReport(state: typeof GraphState.State) {
+export async function storeReport(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "🛒 Executing storeReport" });
     const store = StoreSingletons.get();
@@ -321,33 +412,6 @@ async function storeReport(state: typeof GraphState.State) {
 
 /**
  * Report agent Workflow
- * validate the user Message or ask to clarify
- */
-const validateQuery = new RunnableLambda({
-  func: async (state: any) => {
-    try {
-      Logger.info({ message: "🔎 Executing validateQuery" });
-      //get model
-      const model = ModelSingletons.get();
-      //llm invoke
-      const response = await model.invoke(validateQueryPrompt(state));
-
-      //parse response
-      const parsed = JSON.parse(response);
-
-      return {
-        ...state,
-        ...parsed,
-      };
-    } catch (error) {
-      Logger.error({ message: (error as unknown as any).message });
-      return { ...state, parsed: "error", error };
-    }
-  },
-});
-
-/**
- * Report agent Workflow
  *
  */
 const askForClarification = new RunnableLambda({
@@ -361,52 +425,6 @@ const askForClarification = new RunnableLambda({
     }
   },
 });
-
-/**
- * summarize history messages
- * @param state
- */
-async function summarizeMessages(state: typeof GraphState.State) {
-  try {
-    const { messages } = state;
-    if (messages.length > 5) {
-      const model = ModelSingletons.get();
-      Logger.info({ message: "🛒 Executing summarizeMessages" });
-      const summaryPrompt = [
-        new SystemMessage(summarizeMessagesPrompt()),
-        new HumanMessage({
-          content: messages
-            .map((m) => `user: ${m?.content || m.content}`)
-            .join("\n"),
-        }),
-      ];
-
-      const summaryResponse = await model.invoke(summaryPrompt);
-
-      const id = randomUUID();
-
-      const summarizedMessage = new SystemMessage({
-        id: id,
-        content: `Conversation summary: ${summaryResponse}`,
-      });
-
-      const toRemove = messages.map(
-        (m) => new RemoveMessage({ id: m?.id || "" }),
-      );
-      return {
-        latestSummary: id,
-        messages: [summarizedMessage, ...toRemove],
-      };
-    }
-    return {
-      ...state,
-      ...messages,
-    };
-  } catch (error) {
-    Logger.error({ message: (error as unknown as any).message });
-    return { ...state, messages: "error", error };
-  }
-}
 
 /**
  * Report agent Workflow
@@ -423,6 +441,10 @@ const generateUseCase = new RunnableLambda({
         new SystemMessage(generateUseCasePrompt(state)),
         state.interpretation,
       ]);
+
+      Logger.log({
+        message: `⤷ Use cases: ${JSON.stringify(useCase, null, 2)}`,
+      });
 
       return {
         ...state,
@@ -458,7 +480,6 @@ export const agentWorkflow = (type?: string) => {
       .addNode("LLM_generate_use_case", generateUseCase)
       .addNode("LLM_chatbot_search", chatbotSearch)
       .addNode("LLM_generate_report", generateReport)
-      .addNode("Store_report", storeReport)
       .addEdge("__start__", "SummarizeMessages")
       .addEdge("SummarizeMessages", "LLM_validate_query")
       .addConditionalEdges(
@@ -476,8 +497,7 @@ export const agentWorkflow = (type?: string) => {
       .addEdge("BBSearch", "LLM_generate_use_case")
       .addEdge("LLM_generate_use_case", "LLM_chatbot_search")
       .addEdge("LLM_chatbot_search", "LLM_generate_report")
-      .addEdge("LLM_generate_report", "Store_report")
-      .addEdge("Store_report", "__end__");
+      .addEdge("LLM_generate_report", "__end__");
   } else {
     Logger.info({ message: "Default agent workflow" });
     workflow

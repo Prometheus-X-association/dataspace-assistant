@@ -11,7 +11,7 @@ import {
     getChatHistoryCollection,
     getMongodbSaver,
 } from "../connections/mongodb.connections.loaders";
-import { agentWorkflow } from "../graph.loaders";
+import { agentWorkflow, storeReport } from "../graph.loaders";
 import { randomUUID } from "node:crypto";
 
 /**
@@ -184,6 +184,11 @@ export class MistralModelsLoaders extends ModelLoaders {
             );
 
             if (type === "report") {
+                //store report
+                if (finalState.report) {
+                    storeReport(finalState);
+                }
+
                 return `${finalState.suggestion || finalState.report}`;
             } else {
                 return `${finalState.messages[finalState.messages.length - 1].content ?? finalState.messages[finalState.messages.length - 1]}`;
