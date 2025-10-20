@@ -5,6 +5,7 @@ import path from "path";
 interface IConfiguration {
   summary: string[];
   systemPrompt: string[];
+  agentPrompt: string[];
   prepareQueryPrompt: string[];
   interpretSearchPrompt: string[];
   chatbotSearchPrompt: string[];

@@ -24,20 +24,6 @@ const webSearchTool = new TavilySearch({
 });
 
 /**
- * Ask Human tool
- */
-const askHumanTool = tool(
-  (_) => {
-    return "The human said XYZ";
-  },
-  {
-    name: "askHuman",
-    description: "Ask the human for input.",
-    schema: z.string(),
-  },
-);
-
-/**
  * Tool for the synthesis agent
  */
 const offersSearchAgentTool = tool(
@@ -209,13 +195,8 @@ const searchInReportTool = tool(
 
 const TOOLS = [
   webSearchTool,
-  askHumanTool,
-  synthesisOffersSearchTool,
-  searchBlueprintsTool,
-  chunkMessagesTool,
   searchInReportTool,
   offersSearchAgentTool,
-  onboardingSearchTool,
   searchBuildingBlockTool,
   knowledgeTool,
 ];
@@ -224,7 +205,6 @@ const toolNode = new ToolNode<typeof GraphState.State>(TOOLS);
 
 export {
   webSearchTool,
-  askHumanTool,
   synthesisOffersSearchTool,
   searchBlueprintsTool,
   TOOLS,

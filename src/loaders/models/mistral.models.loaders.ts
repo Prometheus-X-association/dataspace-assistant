@@ -164,7 +164,7 @@ export class MistralModelsLoaders extends ModelLoaders {
         threadId?: string,
     ): Promise<string> {
         try {
-            const app = agentWorkflow(type).compile({
+            const app = (await agentWorkflow(type, threadId)).compile({
                 checkpointer: await getMongodbSaver(),
             });
 
@@ -186,15 +186,15 @@ export class MistralModelsLoaders extends ModelLoaders {
             if (type === "report") {
                 //store report
                 if (finalState.report) {
-                    storeReport(finalState);
+                    storeReport(finalState, threadId);
                 }
 
-                return `${finalState.suggestion || finalState.report}`;
+                return `${finalState.suggestion || (finalState.messages[finalState.messages.length - 1].content ?? finalState.messages[finalState.messages.length - 1])}`;
             } else {
                 return `${finalState.messages[finalState.messages.length - 1].content ?? finalState.messages[finalState.messages.length - 1]}`;
             }
         } catch (error) {
-            Logger.error({ message: "⛔ Retrieving failed" });
+            Logger.error({ message: "⛔ Mistral useAgent error" });
             throw error;
         }
     }

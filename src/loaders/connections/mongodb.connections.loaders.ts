@@ -8,7 +8,6 @@ let client: MongoClient;
  * @description This function is used to get the Mongodb connection
  * @return {Promise<{collection: Collection<Document>, vectorCollection: Collection<Document>}>}
  */
-
 export async function initConnection(): Promise<{
   collection: Collection<Document>;
 }> {
