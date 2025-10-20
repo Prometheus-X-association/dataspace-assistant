@@ -41,4 +41,6 @@ export const GraphState = Annotation.Root({
   buildingBlocks: Annotation<unknown>,
   knowledge: Annotation<unknown>,
   error: Annotation<unknown>,
+  storedReport: Annotation<boolean>,
+  type: Annotation<string>,
 });

@@ -339,7 +339,11 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
    * Store a chunked report
    * @description This method is used to process a file
    */
-  public async storeReport(reportId: string, chunks: string[]) {
+  public async storeReport(
+    reportId: string,
+    chunks: string[],
+    threadId: string,
+  ) {
     try {
       const embeddings = EmbeddingSingletons.get();
 
@@ -359,7 +363,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
         (c, i) =>
           new langChainDocument({
             pageContent: c,
-            metadata: { reportId, chunk: i },
+            metadata: { reportId, chunk: i, threadId: threadId },
           }),
       );
 

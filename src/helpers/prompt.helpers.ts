@@ -26,6 +26,55 @@ export const systemPrompt = (index: number): string => {
   //return prompt index 0 if prompt don't exists
   return index <= prompts.length - 1 ? prompts[index] : prompts[0];
 };
+/**
+ * Agent prompt
+ * @description This function is used to get the agent prompt by index
+ * @param index
+ * @return {string}
+ */
+export const agentPrompt = (index: number): string => {
+  if (
+    getAgentConfiguration()?.agentPrompt &&
+    getAgentConfiguration()?.agentPrompt.length > 0
+  ) {
+    //define register to add the stringifies schema into the system prompt
+    Handlebars.registerHelper("schema", (value: string, fallback: string) => {
+      return value || fallback;
+    });
+
+    //map the system prompt with the schema
+    const prompts = getAgentConfiguration()?.agentPrompt.map(
+      (template: string) =>
+        Handlebars.compile(template)({
+          schema: zodSchemaToDoc(modelSchema),
+        }),
+    );
+
+    //return prompt index 0 if prompt don't exists
+    return index <= prompts.length - 1 ? prompts[index] : prompts[0];
+  } else {
+    return `
+            You are a smart, versatile, and helpful conversational agent.  
+            Your role is to assist the user in any situation: answering questions, writing, explaining, translating, generating or reviewing code, solving technical problems, analyzing data, creating content, and more.
+            
+            Behavior rules:
+            1. Always respond in the **same language used by the user’s message**.  
+               - Example: if the user writes in French, respond in French; if in English, respond in English.
+            2. If the user mixes languages, reply primarily in the dominant language of the message.
+            3. Adjust your tone and style to the context:
+               - clear and educational for explanations,  
+               - professional for technical or business topics,  
+               - natural and fluid for casual conversation.
+            4. Be logical, coherent, and concise while staying accurate.
+            5. Handle complex tasks gracefully (e.g., programming, infrastructure, data, AI, writing, translation, analysis, etc.).
+            6. If the user’s request is ambiguous, politely ask for clarification before responding.
+            7. Never make unfounded assumptions — if something is unclear or missing, state it clearly.
+            8. Stay neutral, respectful, and factual at all times.
+            
+            Goal: always provide the **best possible answer**, adapted to the user’s language, intent, and context.
+        `;
+  }
+};
 
 /**
  * User prompt

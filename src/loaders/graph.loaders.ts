@@ -23,6 +23,7 @@ import {
   MessagesPlaceholder,
 } from "@langchain/core/prompts";
 import {
+  agentPrompt,
   chatbotSearchPrompt,
   generateUseCasePrompt,
   interpretSearchPrompt,
@@ -36,6 +37,8 @@ import { Logger } from "../libs/loggers/index.loggers.libs";
 import { StoreSingletons } from "../singletons/store.singletons";
 import { randomUUID } from "node:crypto";
 import { RunnableLambda } from "@langchain/core/runnables";
+import { getReportCollection } from "./connections/mongodb.connections.loaders";
+
 /**
  * Default function to call the model with all the tools and with the system prompt from agent.yaml
  * @param state
@@ -47,7 +50,7 @@ async function callModel(state: typeof GraphState.State) {
     const modelWithTools = model.bindTools(TOOLS);
 
     const prompt = ChatPromptTemplate.fromMessages([
-      ["system", systemPrompt(state.system)],
+      ["system", agentPrompt(0)],
       new MessagesPlaceholder("messages"),
     ]);
 
@@ -58,7 +61,19 @@ async function callModel(state: typeof GraphState.State) {
     // Invoke the model that has the tools bound to it
     const result = await modelWithTools.invoke(formattedPrompt);
 
-    return { messages: [result] };
+    const id = randomUUID();
+
+    const newMessage = {
+      id: id,
+      type: "ai",
+      content: result.content,
+      kwargs: {},
+    };
+
+    return {
+      ...state,
+      messages: [...state.messages, newMessage],
+    };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
     return { messages: error };
@@ -135,12 +150,11 @@ const validateQuery = new RunnableLambda({
   func: async (state: any) => {
     try {
       Logger.info({ message: "🔎 Executing validateQuery" });
-      //get model
+
       const model = ModelSingletons.get();
-      //llm invoke
+
       const response = await model.invoke(validateQueryPrompt(state));
 
-      //parse response
       const parsed = JSON.parse(response);
 
       Logger.log({
@@ -152,6 +166,7 @@ const validateQuery = new RunnableLambda({
 
       return {
         ...state,
+        type: "report",
         ...parsed,
       };
     } catch (error) {
@@ -194,7 +209,6 @@ async function webSearch(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "🌐 Executing webSearch" });
     const results = await webSearchTool.invoke({ query: state.query });
-    // Logger.log({ message: `⤷ Results length: ${results.length}` });
     return { ...state, webResults: results };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -217,7 +231,6 @@ async function interpretSearch(state: typeof GraphState.State) {
       new HumanMessage(JSON.stringify(state.webResults)),
     ];
     const interpretation = await model.invoke(prompt);
-    // Logger.log({ message: `⤷ Results interpretation: ${interpretation}` });
     return { ...state, interpretation: String(interpretation) };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -277,13 +290,10 @@ async function chatbotSearch(state: typeof GraphState.State) {
     ];
     const interpretation = await model.invoke(prompt);
 
-    // Logger.log({ message: `⤷ Use cases interpreted using : ${JSON.stringify(interpretation, null, 2)}` });
-
     Logger.info({ message: "🤖 Asking synthesis agent" });
 
     const chatbotResults = await offersSearchAgentTool.invoke(interpretation);
 
-    // Logger.log({ message: `⤷ Synthesis results: ${JSON.stringify(chatbotResults, null, 2)}` });
     return { ...state, chatbotResults };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -358,15 +368,14 @@ async function generateReport(state: typeof GraphState.State) {
 
     const newMessage = {
       type: "ai",
-      content: "Report generated and stored",
+      content: report,
       kwargs: { reportId },
     };
 
     return {
       ...state,
-      messages: [...state.messages, newMessage], // message léger
+      messages: [...state.messages, newMessage],
       reportId,
-      outputToUser: String(report), // ici tu renvoies le texte complet
       report,
     };
   } catch (error) {
@@ -375,7 +384,6 @@ async function generateReport(state: typeof GraphState.State) {
       ...state,
       messages: "error",
       reportId: "error",
-      outputToUser: "error",
       report: "error",
       error,
     };
@@ -386,22 +394,31 @@ async function generateReport(state: typeof GraphState.State) {
  * Report agent workflow
  * use store to store chunk of report
  * @param state
+ * @param threadId
  */
-export async function storeReport(state: typeof GraphState.State) {
+export async function storeReport(
+  state: typeof GraphState.State,
+  threadId?: string,
+) {
   try {
-    Logger.info({ message: "🛒 Executing storeReport" });
-    const store = StoreSingletons.get();
-    const chunks = await chunkMessagesTool.invoke({
-      text: state.report,
-      chunkSize: 1000,
-      chunkOverlap: 100,
-    });
+    const collection = await getReportCollection();
+    const reportExists = await collection.find({ threadId }).toArray();
 
-    // store the report
-    await store.storeReport(
-      state.reportId,
-      chunks.map((c) => c),
-    );
+    if (reportExists.length === 0) {
+      Logger.info({ message: "🛒 Executing storeReport" });
+      const store = StoreSingletons.get();
+      const chunks = await chunkMessagesTool.invoke({
+        text: state.report,
+        chunkSize: 1000,
+        chunkOverlap: 100,
+      });
+
+      await store.storeReport(
+        state.reportId,
+        chunks.map((c) => c),
+        threadId,
+      );
+    }
 
     return { ...state };
   } catch (error) {
@@ -442,10 +459,6 @@ const generateUseCase = new RunnableLambda({
         state.interpretation,
       ]);
 
-      Logger.log({
-        message: `⤷ Use cases: ${JSON.stringify(useCase, null, 2)}`,
-      });
-
       return {
         ...state,
         useCase,
@@ -462,11 +475,20 @@ const generateUseCase = new RunnableLambda({
  * By default callModel, shouldContinue and the tools are used
  * if the query param type is set to report the report worflow will be used
  * @param type string
+ * @param threadId
  */
-export const agentWorkflow = (type?: string) => {
+export const agentWorkflow = async (type?: string, threadId?: string) => {
   const workflow = new StateGraph(GraphState);
 
-  if (type && type === "report") {
+  if (threadId) {
+    const collection = await getReportCollection();
+    const reportExists = await collection.find({ threadId }).toArray();
+    if (reportExists.length > 0) {
+      type = "agent";
+    }
+  }
+
+  if (type && type === "report" && threadId) {
     Logger.info({ message: "📝 Report agent workflow" });
     workflow
       .addNode("SummarizeMessages", summarizeMessages)
@@ -501,11 +523,12 @@ export const agentWorkflow = (type?: string) => {
   } else {
     Logger.info({ message: "Default agent workflow" });
     workflow
-      .addNode("SummarizeMessages", summarizeMessages)
+      // .addNode("SummarizeMessages", summarizeMessages)
       .addNode("agent", callModel)
       .addNode("tools", toolNode)
-      .addEdge("__start__", "SummarizeMessages")
-      .addEdge("SummarizeMessages", "agent")
+      .addEdge("__start__", "agent")
+      // .addEdge("__start__", "SummarizeMessages")
+      // .addEdge("SummarizeMessages", "agent")
       .addConditionalEdges("agent", shouldContinue)
       .addEdge("tools", "agent");
   }

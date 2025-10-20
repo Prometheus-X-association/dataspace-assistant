@@ -126,7 +126,11 @@ export abstract class StoreLoaders {
    * @abstract
    * @return {Promise<void>}
    */
-  abstract storeReport(reportId: string, chunks: string[]): Promise<void>;
+  abstract storeReport(
+    reportId: string,
+    chunks: string[],
+    threadId?: string,
+  ): Promise<void>;
 
   /**
    * Ask report
