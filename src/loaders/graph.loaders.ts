@@ -184,7 +184,7 @@ const validateQuery = new RunnableLambda({
  */
 async function prepareQuery(state: typeof GraphState.State) {
   try {
-    Logger.info({ message: "❓ Executing prepareQuery" });
+    Logger.info({ message: "1 - ❓ Executing prepareQuery" });
     const model = ModelSingletons.get().model;
     const prompt = [
       new SystemMessage(prepareQueryPrompt()),
@@ -207,8 +207,11 @@ async function prepareQuery(state: typeof GraphState.State) {
  */
 async function webSearch(state: typeof GraphState.State) {
   try {
-    Logger.info({ message: "🌐 Executing webSearch" });
+    Logger.info({ message: "2 - 🌐 Executing webSearch" });
     const results = await webSearchTool.invoke({ query: state.query });
+    Logger.log({
+      message: `⤷ Web Search results: ${JSON.stringify(results, null, 2)}`,
+    });
     return { ...state, webResults: results };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -224,13 +227,16 @@ async function webSearch(state: typeof GraphState.State) {
  */
 async function interpretSearch(state: typeof GraphState.State) {
   try {
-    Logger.info({ message: "🤔 Executing interpretSearch" });
+    Logger.info({ message: "3 - 🤔 Executing interpretSearch" });
     const model = ModelSingletons.get();
     const prompt = [
       new SystemMessage(interpretSearchPrompt()),
       new HumanMessage(JSON.stringify(state.webResults)),
     ];
     const interpretation = await model.invoke(prompt);
+    Logger.log({
+      message: `⤷ Interpretation result: ${JSON.stringify(interpretation, null, 2)}`,
+    });
     return { ...state, interpretation: String(interpretation) };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -280,7 +286,7 @@ async function offerSearch(state: typeof GraphState.State) {
  */
 async function chatbotSearch(state: typeof GraphState.State) {
   try {
-    Logger.info({ message: "🤖 Executing chatbotSearch" });
+    Logger.info({ message: "7 - 🤖 Asking synthesis agent" });
 
     const model = ModelSingletons.get();
 
@@ -289,10 +295,15 @@ async function chatbotSearch(state: typeof GraphState.State) {
       new HumanMessage(JSON.stringify(state.useCase)),
     ];
     const interpretation = await model.invoke(prompt);
-
-    Logger.info({ message: "🤖 Asking synthesis agent" });
+    Logger.log({
+      message: `⤷ Use case interpretation result before synthesis: ${JSON.stringify(interpretation, null, 2)}`,
+    });
 
     const chatbotResults = await offersSearchAgentTool.invoke(interpretation);
+
+    Logger.log({
+      message: `⤷ Synthesis offer results: ${JSON.stringify(chatbotResults, null, 2)}`,
+    });
 
     return { ...state, chatbotResults };
   } catch (error) {
@@ -309,7 +320,7 @@ async function chatbotSearch(state: typeof GraphState.State) {
  */
 async function buildingBlocks(state: typeof GraphState.State) {
   try {
-    Logger.info({ message: "🧱 Executing buildingBlocks" });
+    Logger.info({ message: "5 - 🧱 Executing buildingBlocks" });
     const buildingBlocks = await searchBuildingBlockTool.invoke(
       state.interpretation,
     );
@@ -329,7 +340,7 @@ async function buildingBlocks(state: typeof GraphState.State) {
  */
 async function knowledge(state: typeof GraphState.State) {
   try {
-    Logger.info({ message: "💡 Executing knowledge" });
+    Logger.info({ message: "4 - 💡 Executing knowledge" });
     const knowledge = await knowledgeTool.invoke(state.interpretation);
     Logger.log({ message: `⤷ Knowledge base retrieved` });
     return { ...state, knowledge };
@@ -347,7 +358,7 @@ async function knowledge(state: typeof GraphState.State) {
  */
 async function generateReport(state: typeof GraphState.State) {
   try {
-    Logger.info({ message: "📝 Executing generateReport" });
+    Logger.info({ message: "8 - 📝 Executing generateReport" });
     const model = ModelSingletons.get();
 
     const contextTexts = `userMessage: ${state.userMessage},
@@ -450,7 +461,7 @@ const askForClarification = new RunnableLambda({
 const generateUseCase = new RunnableLambda({
   func: async (state: any) => {
     try {
-      Logger.info({ message: "➡️ Executing generateUseCase" });
+      Logger.info({ message: "6 - ➡️ Executing generateUseCase" });
 
       const model = ModelSingletons.get();
 
@@ -458,6 +469,10 @@ const generateUseCase = new RunnableLambda({
         new SystemMessage(generateUseCasePrompt(state)),
         state.interpretation,
       ]);
+
+      Logger.log({
+        message: `⤷ Generate use cases: ${JSON.stringify(useCase, null, 2)}`,
+      });
 
       return {
         ...state,
