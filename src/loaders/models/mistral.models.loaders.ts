@@ -11,7 +11,13 @@ import {
     getChatHistoryCollection,
     getMongodbSaver,
 } from "../connections/mongodb.connections.loaders";
-import { agentWorkflow, storeReport } from "../graph.loaders";
+import {
+    agentWorkflow,
+    defaultAgentWorkflow,
+    reportAgentWorkflow,
+    storeReport,
+    synthesisMatchingAgentWorkflow,
+} from "../graph.loaders";
 import { randomUUID } from "node:crypto";
 
 /**
@@ -36,24 +42,6 @@ export class MistralModelsLoaders extends ModelLoaders {
 
         this._model = model;
         this._store = StoreSingletons.get();
-
-        this.contextLength = this.getModelContextLength(
-            process.env.MODEL || "mistral-medium-2508",
-        );
-    }
-
-    /**
-     * Get model context length
-     * @param model
-     * @return number
-     * @description This method is used to get the context length of the model
-     */
-    getModelContextLength(model: string): number {
-        const limits: Record<string, number> = {
-            "magistral-medium-2507": 40000,
-            "mistral-medium-2508": 128000,
-        };
-        return limits[model] || 4096;
     }
 
     /**
@@ -64,12 +52,6 @@ export class MistralModelsLoaders extends ModelLoaders {
      */
     public async invoke(message: string): Promise<string> {
         try {
-            const maxChars = Math.floor(this.contextLength * 4 * 0.8);
-
-            if (message.length > maxChars) {
-                message = message.slice(0, maxChars);
-            }
-
             const response = await this.model.invoke(message);
             Logger.info({ message: `💬 Message Answered.` });
             return Array.isArray(response.content)
@@ -95,7 +77,6 @@ export class MistralModelsLoaders extends ModelLoaders {
                 memory: this.memory,
             });
 
-            //response
             const response = await chain.call({ input: message });
 
             Logger.info({ message: `💬 Message Answered using memory.` });
@@ -122,10 +103,8 @@ export class MistralModelsLoaders extends ModelLoaders {
         threadId?: string,
     ): Promise<string> {
         try {
-            //get tops docs results from retriever
             const contextTexts = await this.store.getRetrieverResult(message);
 
-            //memory
             const chatHistory = new MongoDBChatMessageHistory({
                 collection: await getChatHistoryCollection(),
                 sessionId: threadId!,
@@ -164,34 +143,102 @@ export class MistralModelsLoaders extends ModelLoaders {
         threadId?: string,
     ): Promise<string> {
         try {
-            const app = (await agentWorkflow(type, threadId)).compile({
-                checkpointer: await getMongodbSaver(),
-            });
+            switch (type) {
+                case "report": {
+                    const app = (await reportAgentWorkflow()).compile({
+                        checkpointer: await getMongodbSaver(),
+                    });
 
-            const finalState = await app.invoke(
-                {
-                    messages: [
-                        new HumanMessage({
-                            id: randomUUID(),
-                            content: message,
-                        }),
-                    ],
-                    system,
-                    user,
-                    userMessage: message,
-                },
-                { recursionLimit: 15, configurable: { thread_id: threadId } },
-            );
+                    const finalState = await app.invoke(
+                        {
+                            messages: [
+                                new HumanMessage({
+                                    id: randomUUID(),
+                                    content: message,
+                                }),
+                            ],
+                            system,
+                            user,
+                            userMessage: message,
+                        },
+                        {
+                            recursionLimit: 15,
+                            configurable: { thread_id: threadId },
+                        },
+                    );
 
-            if (type === "report") {
-                //store report
-                if (finalState.report) {
-                    storeReport(finalState, threadId);
+                    const lastMessage =
+                        finalState.messages[finalState.messages.length - 1]
+                            .content ??
+                        finalState.messages[finalState.messages.length - 1];
+
+                    if (finalState.report) {
+                        storeReport(finalState, threadId);
+                    }
+                    return `${finalState.suggestion || lastMessage}`;
                 }
+                case "synthesis-matching": {
+                    const app = (
+                        await synthesisMatchingAgentWorkflow()
+                    ).compile({
+                        checkpointer: await getMongodbSaver(),
+                    });
 
-                return `${finalState.suggestion || (finalState.messages[finalState.messages.length - 1].content ?? finalState.messages[finalState.messages.length - 1])}`;
-            } else {
-                return `${finalState.messages[finalState.messages.length - 1].content ?? finalState.messages[finalState.messages.length - 1]}`;
+                    const finalState = await app.invoke(
+                        {
+                            messages: [
+                                new HumanMessage({
+                                    id: randomUUID(),
+                                    content: message,
+                                }),
+                            ],
+                            system,
+                            user,
+                            userMessage: message,
+                        },
+                        {
+                            recursionLimit: 15,
+                            configurable: { thread_id: threadId },
+                        },
+                    );
+
+                    const lastMessage =
+                        finalState.messages[finalState.messages.length - 1]
+                            .content ??
+                        finalState.messages[finalState.messages.length - 1];
+
+                    return `${lastMessage}`;
+                }
+                default: {
+                    const app = (await defaultAgentWorkflow()).compile({
+                        checkpointer: await getMongodbSaver(),
+                    });
+
+                    const finalState = await app.invoke(
+                        {
+                            messages: [
+                                new HumanMessage({
+                                    id: randomUUID(),
+                                    content: message,
+                                }),
+                            ],
+                            system,
+                            user,
+                            userMessage: message,
+                        },
+                        {
+                            recursionLimit: 15,
+                            configurable: { thread_id: threadId },
+                        },
+                    );
+
+                    const lastMessage =
+                        finalState.messages[finalState.messages.length - 1]
+                            .content ??
+                        finalState.messages[finalState.messages.length - 1];
+
+                    return `${lastMessage}`;
+                }
             }
         } catch (error) {
             Logger.error({ message: "⛔ Mistral useAgent error" });
