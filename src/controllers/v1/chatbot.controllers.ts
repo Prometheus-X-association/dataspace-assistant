@@ -77,6 +77,7 @@ export const chat = async (req: Request, res: Response): Promise<Response> => {
         return await useRAGAndReturnResponse();
       case "agent":
       case "report":
+      case "synthesis-matching":
         return await useAgentAndReturnResponse();
       default:
         return await useRAGAndReturnResponse();
