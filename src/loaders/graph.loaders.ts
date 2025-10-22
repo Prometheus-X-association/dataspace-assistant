@@ -324,7 +324,9 @@ async function buildingBlocks(state: typeof GraphState.State) {
     const buildingBlocks = await searchBuildingBlockTool.invoke(
       state.interpretation,
     );
-    Logger.log({ message: `⤷ Building blocks retrieved` });
+    Logger.log({
+      message: `⤷ Building blocks retrieved: ${JSON.stringify(buildingBlocks.map((element: any) => element.pageContent))}`,
+    });
     return { ...state, buildingBlocks };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -342,7 +344,9 @@ async function knowledge(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "4 - 💡 Executing knowledge" });
     const knowledge = await knowledgeTool.invoke(state.interpretation);
-    Logger.log({ message: `⤷ Knowledge base retrieved` });
+    Logger.log({
+      message: `⤷ Knowledge base retrieved: ${JSON.stringify(knowledge.map((element: any) => element.pageContent))}`,
+    });
     return { ...state, knowledge };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
