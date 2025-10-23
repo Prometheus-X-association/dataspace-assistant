@@ -11,6 +11,7 @@ import {
   getFileVectorCollection,
   getKnowledgeVectorCollection,
   getOfferVectorCollection,
+  getVisionstrustVectorCollection,
 } from "./connections/mongodb.connections.loaders";
 
 /**
@@ -96,6 +97,25 @@ const knowledgeTool = tool(
   },
   {
     name: "search_knowledge",
+    description: "Search MongoDB by exact text match",
+    schema: z
+      .string()
+      .describe("The query to search for in MongoDB by exact text match."),
+  },
+);
+
+/**
+ * Visionstrust product details tool
+ */
+const VisionstrustTool = tool(
+  async (input) => {
+    const store = StoreSingletons.get();
+    return await store.getCollectionDocuments(
+      await getVisionstrustVectorCollection(),
+    );
+  },
+  {
+    name: "search_visionstrust",
     description: "Search MongoDB by exact text match",
     schema: z
       .string()
