@@ -11,13 +11,13 @@ import {
     getChatHistoryCollection,
     getMongodbSaver,
 } from "../connections/mongodb.connections.loaders";
+import { storeReport } from "../graph.loaders";
+import { randomUUID } from "node:crypto";
 import {
     defaultAgentWorkflow,
     reportAgentWorkflow,
-    storeReport,
     synthesisMatchingAgentWorkflow,
-} from "../graph.loaders";
-import { randomUUID } from "node:crypto";
+} from "../workflow.loaders";
 
 /**
  * Mistral Model Loaders Class

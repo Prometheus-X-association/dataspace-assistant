@@ -43,7 +43,7 @@ import { getReportCollection } from "./connections/mongodb.connections.loaders";
  * Default function to call the model with all the tools and with the system prompt from agent.yaml
  * @param state
  */
-async function callModel(state: typeof GraphState.State) {
+export async function callModel(state: typeof GraphState.State) {
   try {
     const model = ModelSingletons.get().model;
 
@@ -85,7 +85,7 @@ async function callModel(state: typeof GraphState.State) {
  * @return "tools" | "__end__"
  * @param state
  */
-function shouldContinue(state: typeof GraphState.State) {
+export function shouldContinue(state: typeof GraphState.State) {
   const messages = state.messages;
   const lastMessage = messages[messages.length - 1] as AIMessage;
   // If the LLM makes a tool call, then we route to the "tools" node
@@ -100,7 +100,7 @@ function shouldContinue(state: typeof GraphState.State) {
  * summarize history messages
  * @param state
  */
-async function summarizeMessages(state: typeof GraphState.State) {
+export async function summarizeMessages(state: typeof GraphState.State) {
   try {
     const { messages } = state;
     if (messages.length > 5) {
@@ -146,7 +146,7 @@ async function summarizeMessages(state: typeof GraphState.State) {
  * Report agent Workflow
  * validate the user Message or ask to clarify
  */
-const validateQuery = new RunnableLambda({
+export const validateQuery = new RunnableLambda({
   func: async (state: any) => {
     try {
       Logger.info({ message: "🔎 Executing validateQuery" });
@@ -182,7 +182,7 @@ const validateQuery = new RunnableLambda({
  * @description use state.userMessage and output state.query
  * @param state
  */
-async function prepareQuery(state: typeof GraphState.State) {
+export async function prepareQuery(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "1 - ❓ Executing prepareQuery" });
     const model = ModelSingletons.get().model;
@@ -205,7 +205,7 @@ async function prepareQuery(state: typeof GraphState.State) {
  * @description use state.query and output state.webResults
  * @param state
  */
-async function webSearch(state: typeof GraphState.State) {
+export async function webSearch(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "2 - 🌐 Executing webSearch" });
     const results = await webSearchTool.invoke({ query: state.query });
@@ -225,7 +225,7 @@ async function webSearch(state: typeof GraphState.State) {
  * @description use state.webResults and output state.interpretation
  * @param state
  */
-async function interpretSearch(state: typeof GraphState.State) {
+export async function interpretSearch(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "3 - 🤔 Executing interpretSearch" });
     const model = ModelSingletons.get();
@@ -249,7 +249,7 @@ async function interpretSearch(state: typeof GraphState.State) {
  * @description use state.interpretation and output state.blueprints
  * @param state
  */
-async function blueprints(state: typeof GraphState.State) {
+export async function blueprints(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "🗺️ Executing blueprints" });
     const blueprints = await searchBlueprintsTool.invoke(state.interpretation);
@@ -265,12 +265,13 @@ async function blueprints(state: typeof GraphState.State) {
  * @description use state.useCase and output state.chatbotResults
  * @param state
  */
-async function offerSearch(state: typeof GraphState.State) {
+export async function offerSearch(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "🎁 Executing offerSearch" });
     const chatbotResults = await synthesisOffersSearchTool.invoke(
-      state.useCase,
+      state.userMessage,
     );
+
     return { ...state, chatbotResults };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -284,7 +285,7 @@ async function offerSearch(state: typeof GraphState.State) {
  * @description use
  * @param state
  */
-async function knowledge(state: typeof GraphState.State) {
+export async function knowledge(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "4 - 💡 Executing knowledge" });
     const knowledge = await knowledgeTool.invoke(state.interpretation);
@@ -304,7 +305,7 @@ async function knowledge(state: typeof GraphState.State) {
  * @description use
  * @param state
  */
-async function visionstrustProductSheet(state: typeof GraphState.State) {
+export async function visionstrustProductSheet(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "5 - 💡 Executing visionstrust product sheet" });
     const productSheet = await knowledgeTool.invoke("");
@@ -324,7 +325,7 @@ async function visionstrustProductSheet(state: typeof GraphState.State) {
  * @description use
  * @param state
  */
-async function buildingBlocks(state: typeof GraphState.State) {
+export async function buildingBlocks(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "6 - 🧱 Executing buildingBlocks" });
     const buildingBlocks = await searchBuildingBlockTool.invoke(
@@ -344,7 +345,7 @@ async function buildingBlocks(state: typeof GraphState.State) {
  * Report agent Workflow
  * Generate a use case
  */
-const generateUseCase = new RunnableLambda({
+export const generateUseCase = new RunnableLambda({
   func: async (state: any) => {
     try {
       Logger.info({ message: "7 - ➡️ Executing generateUseCase" });
@@ -377,7 +378,7 @@ const generateUseCase = new RunnableLambda({
  * @description use state.useCase and output state.chatbotResults
  * @param state
  */
-async function chatbotSearch(state: typeof GraphState.State) {
+export async function chatbotSearch(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "8 - 🤖 Asking synthesis agent" });
 
@@ -411,7 +412,7 @@ async function chatbotSearch(state: typeof GraphState.State) {
  * @description use all state to create a context and perform the systemPrompt and userPrompt to the LLM and generate a complete report
  * @param state
  */
-async function generateReport(state: typeof GraphState.State) {
+export async function generateReport(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "9 - 📝 Executing generateReport" });
     const model = ModelSingletons.get();
@@ -497,7 +498,7 @@ export async function storeReport(
  * Report agent Workflow
  *
  */
-const askForClarification = new RunnableLambda({
+export const askForClarification = new RunnableLambda({
   func: async (state: any) => {
     try {
       Logger.info({ message: "🔎 Executing askForClarification" });
@@ -508,91 +509,3 @@ const askForClarification = new RunnableLambda({
     }
   },
 });
-
-/**
- * Report agent Workflow
- */
-export const reportAgentWorkflow = async () => {
-  Logger.info({ message: "📝 Report agent workflow" });
-  const workflow = new StateGraph(GraphState);
-
-  workflow
-    .addNode("DecideFlow", async (state) => {
-      if (state.report) return { path: "defaultFlow" };
-      return { path: "reportFlow" };
-    })
-    .addNode("agent", callModel)
-    .addNode("tools", toolNode)
-    // .addNode("SummarizeMessages", summarizeMessages)
-    .addNode("LLM_prepare_query", prepareQuery)
-    .addNode("WebSearch", webSearch)
-    .addNode("LLM_interpret_search", interpretSearch)
-    .addNode("Knowledge", knowledge)
-    .addNode("ProductSheet", visionstrustProductSheet)
-    .addNode("BBSearch", buildingBlocks)
-    .addNode("LLM_generate_use_case", generateUseCase)
-    .addNode("LLM_chatbot_search", chatbotSearch)
-    .addNode("LLM_generate_report", generateReport)
-    .addEdge("__start__", "DecideFlow")
-    .addConditionalEdges(
-      "DecideFlow",
-      async (state) => {
-        return state.path;
-      },
-      {
-        reportFlow: "LLM_prepare_query",
-        defaultFlow: "agent",
-      },
-    )
-    .addEdge("LLM_prepare_query", "WebSearch")
-    .addEdge("WebSearch", "LLM_interpret_search")
-    .addEdge("LLM_interpret_search", "Knowledge")
-    .addEdge("Knowledge", "ProductSheet")
-    .addEdge("ProductSheet", "BBSearch")
-    .addEdge("BBSearch", "LLM_generate_use_case")
-    .addEdge("LLM_generate_use_case", "LLM_chatbot_search")
-    .addEdge("LLM_chatbot_search", "LLM_generate_report")
-    .addEdge("LLM_generate_report", "__end__")
-    .addConditionalEdges("agent", shouldContinue)
-    .addEdge("tools", "agent");
-
-  return workflow;
-};
-
-/**
- * Default agent Workflow
- */
-export const defaultAgentWorkflow = async () => {
-  const workflow = new StateGraph(GraphState);
-  Logger.info({ message: "Default agent workflow" });
-  workflow
-    // .addNode("SummarizeMessages", summarizeMessages)
-    .addNode("agent", callModel)
-    .addNode("tools", toolNode)
-    .addEdge("__start__", "agent")
-    // .addEdge("__start__", "SummarizeMessages")
-    // .addEdge("SummarizeMessages", "agent")
-    .addConditionalEdges("agent", shouldContinue)
-    .addEdge("tools", "agent");
-
-  return workflow;
-};
-
-/**
- * Synthesis matching agent Workflow
- */
-export const synthesisMatchingAgentWorkflow = async () => {
-  Logger.info({ message: "Synthesis matching workflow" });
-  const workflow = new StateGraph(GraphState);
-  workflow
-    // .addNode("SummarizeMessages", summarizeMessages)
-    .addNode("agent", callModel)
-    .addNode("tools", toolNode)
-    .addEdge("__start__", "agent")
-    // .addEdge("__start__", "SummarizeMessages")
-    // .addEdge("SummarizeMessages", "agent")
-    .addConditionalEdges("agent", shouldContinue)
-    .addEdge("tools", "agent");
-
-  return workflow;
-};
