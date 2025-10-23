@@ -78,24 +78,18 @@ export async function getMongodbConnection(uri: string): Promise<MongoClient> {
  * return chat_history collection
  */
 export async function getChatHistoryCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(
-    process.env.MONGODB_URI || process.env.MONGODB_VECTOR_URI || "",
-  );
-  return client
-    .db(process.env.DB || process.env.VECTOR_DB)
-    .collection("chat_history");
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  return client.db(process.env.DB).collection("chat_history");
 }
 
 /**
  * return MongoDBSaver
  */
 export async function getMongodbSaver(): Promise<MongoDBSaver> {
-  const client = await getMongodbConnection(
-    process.env.MONGODB_VECTOR_URI || process.env.MONGODB_URI || "",
-  );
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
   return new MongoDBSaver({
     client,
-    dbName: process.env.VECTOR_DB || process.env.DB,
+    dbName: process.env.DB,
   });
 }
 
@@ -103,70 +97,70 @@ export async function getMongodbSaver(): Promise<MongoDBSaver> {
  * return MongoDBSaver
  */
 export async function getReportCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(
-    process.env.MONGODB_VECTOR_URI || process.env.MONGODB_URI || "",
-  );
-  return client
-    .db(process.env.DB || process.env.VECTOR_DB)
-    .collection("reports");
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  return client.db(process.env.DB).collection("reports");
 }
 
 /**
  * return file_vector collection
  */
 export async function getFileVectorCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(
-    process.env.MONGODB_VECTOR_URI || process.env.MONGODB_URI || "",
-  );
-  return client
-    .db(process.env.DB || process.env.VECTOR_DB)
-    .collection("file_vector");
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  return client.db(process.env.DB).collection("file_vector");
 }
 
 /**
  * return knowledge_vector collection
  */
 export async function getKnowledgeVectorCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(
-    process.env.MONGODB_VECTOR_URI || process.env.MONGODB_URI || "",
-  );
-  return client
-    .db(process.env.DB || process.env.VECTOR_DB)
-    .collection("knowledge_vector");
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  return client.db(process.env.DB).collection("knowledge_vector");
 }
 
 /**
  * return building_blocks_vector collection
  */
 export async function getBuildingBlockCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(
-    process.env.MONGODB_VECTOR_URI || process.env.MONGODB_URI || "",
-  );
-  return client
-    .db(process.env.DB || process.env.VECTOR_DB)
-    .collection("building_blocks_vector");
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  return client.db(process.env.DB).collection("building_blocks_vector");
 }
 
 /**
- * return file_vector collection
+ * return offers_vector collection
  */
 export async function getOfferVectorCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(
-    process.env.MONGODB_VECTOR_URI || process.env.MONGODB_URI || "",
-  );
-  return client
-    .db(process.env.DB || process.env.VECTOR_DB)
-    .collection("offers_vector");
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  return client.db(process.env.DB).collection("offers_vector");
 }
 
 /**
- * return file_vector collection
+ * return onboarding_vector collection
  */
 export async function getOnboardingVectorCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(
-    process.env.MONGODB_VECTOR_URI || process.env.MONGODB_URI || "",
-  );
-  return client
-    .db(process.env.DB || process.env.VECTOR_DB)
-    .collection("onboarding_vector");
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  return client.db(process.env.DB).collection("onboarding_vector");
+}
+
+/**
+ * return prompts collection
+ */
+export async function getPromptCollection(): Promise<Collection> {
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  return client.db(process.env.DB || "").collection("prompts");
+}
+
+/**
+ * return admin collection
+ */
+export async function getAdminCollection(): Promise<Collection> {
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  return client.db(process.env.DB || "").collection("admin");
+}
+
+/**
+ * return report_logs collection
+ */
+export async function getReportLogsCollection(): Promise<Collection> {
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  return client.db(process.env.DB || "").collection("report_logs");
 }

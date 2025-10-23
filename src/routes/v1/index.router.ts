@@ -11,6 +11,23 @@ import {
   embedding,
   embeddingFile,
 } from "../../controllers/v1/embedding.controllers";
+import {
+  adminLogin,
+  adminSignUp,
+} from "../../controllers/v1/admin.controllers";
+import {
+  createPrompt,
+  deletePrompt,
+  getPromptById,
+  getPrompts,
+  updatePrompt,
+} from "../../controllers/v1/prompt.controllers";
+import { jwtMiddlewares } from "../middlewares/jwt.middlewares";
+import {
+  getReportById,
+  getReports,
+} from "../../controllers/v1/report.controllers";
+import { getLogById } from "../../controllers/v1/log.controller";
 
 const API_PREFIX = "/v1";
 
@@ -22,6 +39,9 @@ const API_PREFIX = "/v1";
  *       type: apiKey
  *       in: header
  *       name: x-assistant-admin-key
+ *     adminJwt:
+ *       type: http
+ *       scheme: bearer
  */
 
 /**
@@ -29,13 +49,6 @@ const API_PREFIX = "/v1";
  * tags:
  *   name: Embedding
  *   description: Embedding Routes
- */
-
-/**
- * @swagger
- * tags:
- *   name: Configuration
- *   description: Configuration Routes
  */
 
 /**
@@ -148,6 +161,250 @@ export const loadRoutes = (app: Application) => {
    *         description: Successful response
    */
   app.post(`${API_PREFIX}/embedding/file`, adminRequired, embeddingFile);
+
+  /**
+   * @swagger
+   * /v1/admin/login:
+   *   post:
+   *     summary: Admin login
+   *     tags: [Admin]
+   *     security:
+   *       - adminKey: []
+   *     requestBody:
+   *      content:
+   *       application/json:
+   *         schema:
+   *           type: object
+   *           properties:
+   *             username:
+   *               description: admin username
+   *               type: string
+   *               example: admin
+   *             password:
+   *               description: admin password
+   *               type: string
+   *               example: admin123
+   *     produces:
+   *       - application/json
+   *     responses:
+   *       '200':
+   *         description: Successful response
+   */
+  app.post(`${API_PREFIX}/admin/login`, adminRequired, adminLogin);
+
+  /**
+   * @swagger
+   * /v1/admin/signup:
+   *   post:
+   *     summary: Admin signup
+   *     tags: [Admin]
+   *     security:
+   *       - adminKey: []
+   *     requestBody:
+   *      content:
+   *       application/json:
+   *         schema:
+   *           type: object
+   *           properties:
+   *             username:
+   *               description: admin username
+   *               type: string
+   *               example: admin
+   *             password:
+   *               description: admin password
+   *               type: string
+   *               example: admin123
+   *     produces:
+   *       - application/json
+   *     responses:
+   *       '200':
+   *         description: Successful response
+   */
+  app.post(`${API_PREFIX}/admin/signup`, adminRequired, adminSignUp);
+
+  /**
+   * @swagger
+   * /v1/prompts:
+   *   get:
+   *     summary: Get all prompts
+   *     tags: [Prompts]
+   *     security:
+   *       - adminJwt: []
+   *     produces:
+   *       - application/json
+   *     responses:
+   *       '200':
+   *         description: Successful response
+   */
+  app.get(`${API_PREFIX}/prompts`, jwtMiddlewares, getPrompts);
+
+  /**
+   * @swagger
+   * /v1/prompts:
+   *   post:
+   *     summary: Create a new prompt
+   *     tags: [Prompts]
+   *     security:
+   *       - adminJwt: []
+   *     produces:
+   *       - application/json
+   *     requestBody:
+   *      content:
+   *       application/json:
+   *         schema:
+   *           type: object
+   *           properties:
+   *             type:
+   *               description: type of the prompt
+   *               type: string
+   *               example: agentPrompt
+   *             prompt:
+   *               description: content of the prompt
+   *               type: string
+   *     responses:
+   *       '200':
+   *         description: Successful response
+   */
+  app.post(`${API_PREFIX}/prompts`, jwtMiddlewares, createPrompt);
+
+  /**
+   * @swagger
+   * /v1/prompts/{id}:
+   *   get:
+   *     summary: Get a prompt by id
+   *     tags: [Prompts]
+   *     security:
+   *       - adminJwt: []
+   *     parameters:
+   *       - name: id
+   *         description: prompt id.
+   *         in: path
+   *         required: true
+   *         type: string
+   *     produces:
+   *       - application/json
+   *     responses:
+   *       '200':
+   *         description: Successful response
+   */
+  app.get(`${API_PREFIX}/prompts/:id`, jwtMiddlewares, getPromptById);
+
+  /**
+   * @swagger
+   * /v1/prompts/{id}:
+   *   put:
+   *     summary: Update a prompt by id
+   *     tags: [Prompts]
+   *     security:
+   *       - adminJwt: []
+   *     produces:
+   *       - application/json
+   *     parameters:
+   *        - name: id
+   *          description: prompt id.
+   *          in: path
+   *          required: true
+   *          type: string
+   *     requestBody:
+   *      content:
+   *       application/json:
+   *         schema:
+   *           type: object
+   *           properties:
+   *             type:
+   *               description: type of the prompt
+   *               type: string
+   *               example: agentPrompt
+   *             prompt:
+   *               description: content of the prompt
+   *               type: string
+   *     responses:
+   *       '200':
+   *         description: Successful response
+   */
+  app.put(`${API_PREFIX}/prompts/:id`, jwtMiddlewares, updatePrompt);
+
+  /**
+   * @swagger
+   * /v1/prompts/{id}:
+   *   delete:
+   *     summary: Delete a prompt by id
+   *     tags: [Prompts]
+   *     security:
+   *       - adminJwt: []
+   *     parameters:
+   *       - name: id
+   *         description: prompt id.
+   *         in: path
+   *         required: true
+   *         type: string
+   *     produces:
+   *       - application/json
+   *     responses:
+   *       '200':
+   *         description: Successful response
+   */
+  app.delete(`${API_PREFIX}/prompts/:id`, jwtMiddlewares, deletePrompt);
+
+  /**
+   * @swagger
+   * /v1/reports:
+   *   get:
+   *     summary: Get all report
+   *     tags: [Reports]
+   *     security:
+   *       - adminJwt: []
+   *     produces:
+   *       - application/json
+   *     responses:
+   *       '200':
+   *         description: Successful response
+   */
+  app.get(`${API_PREFIX}/reports`, jwtMiddlewares, getReports);
+
+  /**
+   * @swagger
+   * /v1/reports/{id}:
+   *   get:
+   *     summary: Get a report by id
+   *     tags: [Reports]
+   *     security:
+   *       - adminJwt: []
+   *     parameters:
+   *       - name: id
+   *         description: prompt id.
+   *         in: path
+   *         required: true
+   *         type: string
+   *     produces:
+   *       - application/json
+   *     responses:
+   *       '200':
+   *         description: Successful response
+   */
+  app.get(`${API_PREFIX}/reports/:id`, jwtMiddlewares, getReportById);
+
+  /**
+   * @swagger
+   * /v1/logs/{id}:
+   *   get:
+   *     summary: Get a report log by id
+   *     tags: [Logs]
+   *     security:
+   *       - adminJwt: []
+   *     parameters:
+   *       - name: id
+   *         description: prompt id.
+   *         in: path
+   *         required: true
+   *         type: string
+   *     produces:
+   *       - application/json
+   *     responses:
+   *       '200':
+   *         description: Successful response
+   */
+  app.get(`${API_PREFIX}/logs/:id`, jwtMiddlewares, getLogById);
 
   app.use(globalErrorHandlerMiddlewares);
 };

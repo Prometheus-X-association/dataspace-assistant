@@ -2,6 +2,7 @@ import { getAgentConfiguration } from "./configuration.helpers";
 import Handlebars from "handlebars";
 import { modelSchema, zodSchemaToDoc } from "../libs/models/models.libs";
 import { GraphState } from "../loaders/configuration.loaders";
+import { getPromptCollection } from "../loaders/connections/mongodb.connections.loaders";
 
 /**
  * System prompt
@@ -26,32 +27,25 @@ export const systemPrompt = (index: number): string => {
   //return prompt index 0 if prompt don't exists
   return index <= prompts.length - 1 ? prompts[index] : prompts[0];
 };
+
 /**
  * Agent prompt
  * @description This function is used to get the agent prompt by index
- * @param index
  * @return {string}
  */
-export const agentPrompt = (index: number): string => {
-  if (
-    getAgentConfiguration()?.agentPrompt &&
-    getAgentConfiguration()?.agentPrompt.length > 0
-  ) {
-    //define register to add the stringifies schema into the system prompt
+export const agentPrompt = async (): Promise<string> => {
+  const collection = await getPromptCollection();
+
+  const agent = await collection.findOne({ type: "agent" });
+
+  if (agent?.prompt) {
     Handlebars.registerHelper("schema", (value: string, fallback: string) => {
       return value || fallback;
     });
 
-    //map the system prompt with the schema
-    const prompts = getAgentConfiguration()?.agentPrompt.map(
-      (template: string) =>
-        Handlebars.compile(template)({
-          schema: zodSchemaToDoc(modelSchema),
-        }),
-    );
-
-    //return prompt index 0 if prompt don't exists
-    return index <= prompts.length - 1 ? prompts[index] : prompts[0];
+    return Handlebars.compile(agent?.prompt)({
+      schema: zodSchemaToDoc(modelSchema),
+    });
   } else {
     return `
             You are a smart, versatile, and helpful conversational agent.  
@@ -103,13 +97,15 @@ export const userPrompt = (
  * @description This function is used to get the prepare query system prompt from the configuration yaml by index or return a default prompt
  * @return {string}
  */
-export const prepareQueryPrompt = (): string => {
-  //check if prompt exists in yaml or default
-  if (
-    getAgentConfiguration()?.prepareQueryPrompt &&
-    getAgentConfiguration()?.prepareQueryPrompt.length > 0
-  ) {
-    return getAgentConfiguration()?.prepareQueryPrompt[0];
+export const prepareQueryPrompt = async (): Promise<string> => {
+  const collection = await getPromptCollection();
+
+  const prepareQueryPrompts = await collection.findOne({
+    type: "prepareQuery",
+  });
+
+  if (prepareQueryPrompts?.prompt) {
+    return prepareQueryPrompts.prompt;
   } else {
     return "You are an assistant that extracts a search query from user input. return only the search query";
   }
@@ -120,24 +116,84 @@ export const prepareQueryPrompt = (): string => {
  * @description This function is used to get the interpret search system prompt from the configuration yaml by index or return a default prompt
  * @return {string}
  */
-export const interpretSearchPrompt = (): string => {
-  //check if prompt exists in yaml or default
-  if (
-    getAgentConfiguration()?.interpretSearchPrompt &&
-    getAgentConfiguration()?.interpretSearchPrompt.length > 0
-  ) {
-    return getAgentConfiguration()?.interpretSearchPrompt[0];
+export const interpretSearchPrompt = async (): Promise<string> => {
+  const collection = await getPromptCollection();
+
+  const interpretSearch = await collection.findOne({
+    type: "interpretSearch",
+  });
+  if (interpretSearch?.prompt) {
+    return interpretSearch?.prompt;
   } else {
     return "You are a product analyst. Summarize the web search results.";
   }
 };
 
 /**
- * chatbot search node system prompt
- * @description This function is used to get the chatbot search system prompt from the configuration yaml by index or defaul prompt
+ * generate use case node system prompt
+ * @description This function is used to get the prepare query system prompt from the configuration yaml by index
+ * @return {string}
+ * @param state
+ */
+export const generateUseCasePrompt = async (
+  state: typeof GraphState.State,
+): Promise<string> => {
+  const knowledge = (state as any).knowledge.map(
+    (element: { pageContent: any }) => element.pageContent + "\n\n",
+  );
+
+  const defaultPrompt = `You are a **senior product analyst specialized in data ecosystems, AI, and dataspaces**.  
+         Your task is to create a **precise, actionable software use case** based on the provided **analysis and web findings**.  
+         These findings come from **web searches previously interpreted and summarized by a Large Language Model (LLM)** — they contain synthesized insights, not raw data.
+         
+         ---
+         ## Objective
+         Generate a **concise JSON** describing a **real-world, dataspace-oriented software use case**.  
+         Focus on identifying the **business value**, **technical context**, and **collaborative potential** of data sharing.
+         
+         ---
+         ## Dataspace & AI Context
+         - When the context involves **data, AI, or analytics**, **imagine how a dataspace** could simplify or enhance the use case.  
+         - Show how a dataspace improves **data interoperability, governance, trust, and collaboration** between multiple organizations or systems.  
+         - You may describe federated architectures, semantic data exchange, or secure data access as part of the dataspace benefit.
+         
+         ---
+         ## Knowledge Base
+         Use the following knowledge base as context and inspiration (it includes the interpreted web findings):
+         {{knowledge}}
+         
+         ---
+         ## Output Format
+         Return **only** a valid, concise JSON object with this structure:
+         {
+           "use_case_title": "",
+           "problem": "",
+           "solution": "",
+           "role_of_dataspace": "",
+           "actors": [],
+           "data_flow": "",
+           "value": ""
+         }`;
+
+  const collection = await getPromptCollection();
+
+  const generateUseCase = await collection.findOne({
+    type: "generateUseCase",
+  });
+
+  if (generateUseCase?.prompt) {
+    return Handlebars.compile(generateUseCase?.prompt)({ knowledge });
+  } else {
+    return Handlebars.compile(defaultPrompt)({ knowledge });
+  }
+};
+
+/**
+ * agent search node system prompt
+ * @description This function is used to get the chatbot search system prompt from the configuration yaml by index or default prompt
  * @return {string}
  */
-export const chatbotSearchPrompt = (): string => {
+export const agentSearchPrompt = async (): Promise<string> => {
   const defaultPrompt = `
     You are an assistant specialized in rewriting user-provided use cases
     When the user gives you a use case, you must:
@@ -146,12 +202,43 @@ export const chatbotSearchPrompt = (): string => {
     The result should read like a concise and coherent rewritten use case that naturally includes this objective.
     Always end with "find the best offers that match my use case."`;
 
-  //check if prompt exists in yaml or default
-  if (
-    getAgentConfiguration()?.chatbotSearchPrompt &&
-    getAgentConfiguration()?.chatbotSearchPrompt.length > 0
-  ) {
-    return getAgentConfiguration()?.chatbotSearchPrompt[0];
+  const collection = await getPromptCollection();
+
+  const agentSearch = await collection.findOne({ type: "agentSearch" });
+
+  if (agentSearch?.prompt) {
+    return agentSearch?.prompt;
+  } else {
+    return defaultPrompt;
+  }
+};
+
+/**
+ * Generate report prompt
+ * @description This function is used to get the generate report prompt
+ * @param index
+ * @return {string}
+ */
+export const generateReportPrompt = async (index: number): Promise<string> => {
+  const defaultPrompt = `
+    You are an expert report writer. 
+    Your task is to create a comprehensive report based on the provided use case analysis, web findings, and identified offers.
+    The report should be well-structured, clear, and professional.`;
+
+  const collection = await getPromptCollection();
+
+  const generateReport = await collection.findOne({ type: "generateReport" });
+
+  if (generateReport?.prompt) {
+    //define register to add the stringifies schema into the system prompt
+    Handlebars.registerHelper("schema", (value: string, fallback: string) => {
+      return value || fallback;
+    });
+
+    //map the system prompt with the schema
+    return Handlebars.compile(generateReport?.prompt)({
+      schema: zodSchemaToDoc(modelSchema),
+    });
   } else {
     return defaultPrompt;
   }
@@ -244,64 +331,5 @@ export const summarizeMessagesPrompt = (): string => {
     return getAgentConfiguration()?.summarizeMessagesPrompt[0];
   } else {
     return "You are a summarization assistant. Summarize the following conversation to preserve essential context for a future step. Keep key goals, facts, and data needs. Remove greetings, filler, or redundant info.";
-  }
-};
-
-/**
- * generate use case node system prompt
- * @description This function is used to get the prepare query system prompt from the configuration yaml by index
- * @return {string}
- * @param state
- */
-export const generateUseCasePrompt = (
-  state: typeof GraphState.State,
-): string => {
-  const knowledge = (state as any).knowledge.map(
-    (element: { pageContent: any }) => element.pageContent + "\n\n",
-  );
-
-  const defaultPrompt = `You are a **senior product analyst specialized in data ecosystems, AI, and dataspaces**.  
-         Your task is to create a **precise, actionable software use case** based on the provided **analysis and web findings**.  
-         These findings come from **web searches previously interpreted and summarized by a Large Language Model (LLM)** — they contain synthesized insights, not raw data.
-         
-         ---
-         ## Objective
-         Generate a **concise JSON** describing a **real-world, dataspace-oriented software use case**.  
-         Focus on identifying the **business value**, **technical context**, and **collaborative potential** of data sharing.
-         
-         ---
-         ## Dataspace & AI Context
-         - When the context involves **data, AI, or analytics**, **imagine how a dataspace** could simplify or enhance the use case.  
-         - Show how a dataspace improves **data interoperability, governance, trust, and collaboration** between multiple organizations or systems.  
-         - You may describe federated architectures, semantic data exchange, or secure data access as part of the dataspace benefit.
-         
-         ---
-         ## Knowledge Base
-         Use the following knowledge base as context and inspiration (it includes the interpreted web findings):
-         {{knowledge}}
-         
-         ---
-         ## Output Format
-         Return **only** a valid, concise JSON object with this structure:
-         {
-           "use_case_title": "",
-           "problem": "",
-           "solution": "",
-           "role_of_dataspace": "",
-           "actors": [],
-           "data_flow": "",
-           "value": ""
-         }`;
-
-  //check if prompt exists in yaml or default
-  if (
-    getAgentConfiguration()?.generateUseCasePrompt &&
-    getAgentConfiguration()?.generateUseCasePrompt.length > 0
-  ) {
-    return Handlebars.compile(
-      getAgentConfiguration()?.generateUseCasePrompt[0],
-    )({ knowledge });
-  } else {
-    return Handlebars.compile(defaultPrompt)({ knowledge });
   }
 };

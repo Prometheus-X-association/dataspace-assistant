@@ -24,7 +24,8 @@ import {
 } from "@langchain/core/prompts";
 import {
   agentPrompt,
-  chatbotSearchPrompt,
+  agentSearchPrompt,
+  generateReportPrompt,
   generateUseCasePrompt,
   interpretSearchPrompt,
   prepareQueryPrompt,
@@ -37,7 +38,10 @@ import { Logger } from "../libs/loggers/index.loggers.libs";
 import { StoreSingletons } from "../singletons/store.singletons";
 import { randomUUID } from "node:crypto";
 import { RunnableLambda } from "@langchain/core/runnables";
-import { getReportCollection } from "./connections/mongodb.connections.loaders";
+import {
+  getReportCollection,
+  getReportLogsCollection,
+} from "./connections/mongodb.connections.loaders";
 
 /**
  * Default function to call the model with all the tools and with the system prompt from agent.yaml
@@ -50,7 +54,7 @@ async function callModel(state: typeof GraphState.State) {
     const modelWithTools = model.bindTools(TOOLS);
 
     const prompt = ChatPromptTemplate.fromMessages([
-      ["system", agentPrompt(0)],
+      ["system", await agentPrompt()],
       new MessagesPlaceholder("messages"),
     ]);
 
@@ -187,11 +191,11 @@ async function prepareQuery(state: typeof GraphState.State) {
     Logger.info({ message: "1 - ❓ Executing prepareQuery" });
     const model = ModelSingletons.get().model;
     const prompt = [
-      new SystemMessage(prepareQueryPrompt()),
+      new SystemMessage(await prepareQueryPrompt()),
       new HumanMessage(state.userMessage),
     ];
     const query = await model.invoke(prompt);
-    Logger.log({ message: `⤷ Search query: ${query.content}` });
+    Logger.info({ message: `⤷ Search query: ${query.content}` });
     return { ...state, query: String(query.content) };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -230,7 +234,7 @@ async function interpretSearch(state: typeof GraphState.State) {
     Logger.info({ message: "3 - 🤔 Executing interpretSearch" });
     const model = ModelSingletons.get();
     const prompt = [
-      new SystemMessage(interpretSearchPrompt()),
+      new SystemMessage(await interpretSearchPrompt()),
       new HumanMessage(JSON.stringify(state.webResults)),
     ];
     const interpretation = await model.invoke(prompt);
@@ -291,7 +295,7 @@ async function chatbotSearch(state: typeof GraphState.State) {
     const model = ModelSingletons.get();
 
     const prompt = [
-      new SystemMessage(chatbotSearchPrompt()),
+      new SystemMessage(await agentSearchPrompt()),
       new HumanMessage(JSON.stringify(state.useCase)),
     ];
     const interpretation = await model.invoke(prompt);
@@ -369,13 +373,12 @@ async function generateReport(state: typeof GraphState.State) {
             query: ${state.query},
             interpretation: ${state.interpretation},
             useCase: ${state.useCase},
-            chatbotResults: ${state.chatbotResults},
             knowledge: ${state.knowledge},
             buildingBlocks: ${state.buildingBlocks},
             chatbotResults: ${state.chatbotResults}`;
 
     const prompt = [
-      new SystemMessage(systemPrompt(state.system)),
+      new SystemMessage(await generateReportPrompt(state.system)),
       new HumanMessage(userPrompt(contextTexts, state.userMessage, state.user)),
     ];
     const report = await model.invoke(prompt);
@@ -417,6 +420,7 @@ export async function storeReport(
 ) {
   try {
     const collection = await getReportCollection();
+    const logs = await getReportLogsCollection();
     const reportExists = await collection.find({ threadId }).toArray();
 
     if (reportExists.length === 0) {
@@ -433,6 +437,18 @@ export async function storeReport(
         chunks.map((c) => c),
         threadId,
       );
+
+      await logs.insertOne({
+        threadId,
+        timestamp: new Date(),
+        userMessage: state.userMessage,
+        query: state.query,
+        webResults: state.webResults,
+        interpretation: state.interpretation,
+        useCase: state.useCase,
+        chatbotResults: state.chatbotResults,
+        reportId: state.reportId,
+      });
     }
 
     return { ...state };
@@ -470,7 +486,7 @@ const generateUseCase = new RunnableLambda({
       const model = ModelSingletons.get();
 
       const useCase = await model.invoke([
-        new SystemMessage(generateUseCasePrompt(state)),
+        new SystemMessage(await generateUseCasePrompt(state)),
         state.interpretation,
       ]);
 
