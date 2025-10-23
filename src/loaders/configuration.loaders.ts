@@ -44,4 +44,5 @@ export const GraphState = Annotation.Root({
   storedReport: Annotation<boolean>,
   type: Annotation<string>,
   path: Annotation<string>,
+  productSheet: Annotation<unknown>,
 });
