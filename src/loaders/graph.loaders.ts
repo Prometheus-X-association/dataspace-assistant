@@ -27,8 +27,8 @@ import {
   agentSearchPrompt,
   generateReportPrompt,
   generateUseCasePrompt,
-  interpretSearchPrompt,
-  prepareQueryPrompt,
+  interpretSearchPrompt, interpretSynthesisResultsPrompt,
+  prepareQueryPrompt, prepareSynthesisQueryPrompt,
   summarizeMessagesPrompt,
   systemPrompt,
   userPrompt,
@@ -261,24 +261,6 @@ export async function blueprints(state: typeof GraphState.State) {
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
     return { ...state, blueprints: "error", error };
-  }
-}
-
-/**
- * use synthesisOffersSearchTool
- * @description use state.useCase and output state.chatbotResults
- * @param state
- */
-export async function offerSearch(state: typeof GraphState.State) {
-  try {
-    Logger.info({ message: "🎁 Executing offerSearch" });
-    const chatbotResults = await synthesisOffersSearchTool.invoke(
-      state.userMessage,
-    );
-    return { ...state, chatbotResults };
-  } catch (error) {
-    Logger.error({ message: (error as unknown as any).message });
-    return { ...state, chatbotResults: "error", error: error };
   }
 }
 
@@ -525,3 +507,66 @@ export const askForClarification = new RunnableLambda({
     }
   },
 });
+
+/**
+ * use synthesisOffersSearchTool
+ * @description use state.useCase and output state.chatbotResults
+ * @param state
+ */
+export async function prepareSynthesisQuery(state: typeof GraphState.State) {
+  try {
+    Logger.info({ message: "1 - ❓ Executing prepareSynthesisQuery" });
+    const model = ModelSingletons.get().model;
+    const prompt = [
+      new SystemMessage(await prepareSynthesisQueryPrompt()),
+      new HumanMessage(state.userMessage),
+    ];
+    const query = await model.invoke(prompt);
+    Logger.info({ message: `⤷ Synthesis query: ${query.content}` });
+    return { ...state, synthesisQuery: String(query.content) };
+  } catch (error) {
+    Logger.error({ message: (error as unknown as any).message });
+    return { ...state, synthesisQuery: "error", error };
+  }
+}
+
+/**
+ * use synthesisOffersSearchTool
+ * @description use state.useCase and output state.chatbotResults
+ * @param state
+ */
+export async function offerSearch(state: typeof GraphState.State) {
+  try {
+    Logger.info({ message: "2 - 🎁 Executing offerSearch" });
+    const synthesisResults = await synthesisOffersSearchTool.invoke(
+        state.synthesisQuery,
+    );
+    Logger.info({ message: `⤷ Synthesis results: ${synthesisResults}` });
+    return { ...state, synthesisResults };
+  } catch (error) {
+    Logger.error({ message: (error as unknown as any).message });
+    return { ...state, synthesisQuery: "error", error: error };
+  }
+}
+
+/**
+ * use synthesisOffersSearchTool
+ * @description use state.useCase and output state.chatbotResults
+ * @param state
+ */
+export async function interpretSynthesisResults(state: typeof GraphState.State) {
+  try {
+    Logger.info({ message: "3 - ✅️ Executing interpretSynthesisResults" });
+    const model = ModelSingletons.get().model;
+    const prompt = [
+      new SystemMessage(await interpretSynthesisResultsPrompt()),
+      new HumanMessage((state.synthesisResults as unknown as any).toString()),
+    ];
+    const query = await model.invoke(prompt);
+    Logger.info({ message: `⤷ Synthesis results interpretation: ${query.content}` });
+    return { ...state, messages: [String(query.content)] };
+  } catch (error) {
+    Logger.error({ message: (error as unknown as any).message });
+    return { ...state, synthesisInterpretation: "error", error };
+  }
+}

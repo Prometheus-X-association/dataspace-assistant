@@ -55,7 +55,7 @@ export const createPrompt = async (
   res: Response,
 ): Promise<Response> => {
   try {
-    const { type, prompt, description } = req.body;
+    const { type, prompt, description, tags } = req.body;
 
     if (!type || !prompt) {
       return res.status(400).json({ message: "Type and prompt are required" });
@@ -66,6 +66,7 @@ export const createPrompt = async (
       type,
       prompt,
       description,
+      tags,
     });
 
     return res.status(201).json({ newPrompt });
@@ -86,7 +87,7 @@ export const updatePrompt = async (
 ): Promise<Response> => {
   try {
     const { id } = req.params;
-    const { type, prompt, description } = req.body;
+    const { type, prompt, description, tags } = req.body;
     const collection = await getPromptCollection();
     const promptToUpdate = await collection.findOne({
       _id: new ObjectId(id),
@@ -99,6 +100,7 @@ export const updatePrompt = async (
     promptToUpdate.type = type ?? promptToUpdate.type;
     promptToUpdate.prompt = prompt ?? promptToUpdate.prompt;
     promptToUpdate.description = description ?? promptToUpdate.description;
+    promptToUpdate.tags = tags ?? promptToUpdate.tags;
 
     await collection.updateOne(
       { _id: new ObjectId(id) },
@@ -124,7 +126,7 @@ export const deletePrompt = async (
   try {
     const { id } = req.params;
     const collection = await getPromptCollection();
-    const promptToDelete = await collection.findOne({
+    const promptToDelete = await collection.findOneAndDelete({
       _id: new ObjectId(id),
     });
 

@@ -8,10 +8,10 @@ import {
   chatbotSearch,
   generateReport,
   generateUseCase,
-  interpretSearch,
+  interpretSearch, interpretSynthesisResults,
   knowledge,
   offerSearch,
-  prepareQuery,
+  prepareQuery, prepareSynthesisQuery,
   shouldContinue,
   visionstrustProductSheet,
   webSearch,
@@ -31,7 +31,6 @@ export const reportAgentWorkflow = async () => {
     })
     .addNode("agent", callModel)
     .addNode("tools", toolNode)
-    // .addNode("SummarizeMessages", summarizeMessages)
     .addNode("LLM_prepare_query", prepareQuery)
     .addNode("WebSearch", webSearch)
     .addNode("LLM_interpret_search", interpretSearch)
@@ -74,12 +73,9 @@ export const defaultAgentWorkflow = async () => {
   const workflow = new StateGraph(GraphState);
   Logger.info({ message: "Default agent workflow" });
   workflow
-    // .addNode("SummarizeMessages", summarizeMessages)
     .addNode("agent", callModel)
     .addNode("tools", toolNode)
     .addEdge("__start__", "agent")
-    // .addEdge("__start__", "SummarizeMessages")
-    // .addEdge("SummarizeMessages", "agent")
     .addConditionalEdges("agent", shouldContinue)
     .addEdge("tools", "agent");
 
@@ -93,14 +89,13 @@ export const synthesisMatchingAgentWorkflow = async () => {
   Logger.info({ message: "Synthesis matching workflow" });
   const workflow = new StateGraph(GraphState);
   workflow
-    // .addNode("SummarizeMessages", summarizeMessages)
-    .addNode("tools", toolNode)
-    .addNode("offer", offerSearch)
-    .addEdge("__start__", "offer")
-    // .addEdge("__start__", "SummarizeMessages")
-    // .addEdge("SummarizeMessages", "agent")
-    .addConditionalEdges("offer", shouldContinue)
-    .addEdge("tools", "offer");
-
+    .addNode("PrepareSynthesisQuery", prepareSynthesisQuery)
+    .addNode("OfferSearch", offerSearch)
+    .addNode("InterpretResults", interpretSynthesisResults)
+    .addEdge("__start__", "PrepareSynthesisQuery")
+    .addEdge("PrepareSynthesisQuery", "OfferSearch")
+    .addEdge("OfferSearch", "InterpretResults")
+    .addConditionalEdges("InterpretResults", shouldContinue)
+    .addEdge("InterpretResults", "__end__");
   return workflow;
 };

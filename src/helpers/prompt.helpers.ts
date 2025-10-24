@@ -162,6 +162,43 @@ export const prepareQueryPrompt = async (): Promise<string> => {
 };
 
 /**
+ * Prepare query node system prompt
+ * @description This function is used to get the prepare query system prompt from the configuration yaml by index or return a default prompt
+ * @return {string}
+ */
+export const prepareSynthesisQueryPrompt = async (): Promise<string> => {
+  const collection = await getPromptCollection();
+
+  const prepareSynthesisQueryPrompts = await collection.findOne({
+    type: "prepareSynthesisQuery",
+  });
+
+  if (prepareSynthesisQueryPrompts?.prompt) {
+    return prepareSynthesisQueryPrompts.prompt;
+  } else {
+    return "You are an assistant that extracts a search query from user input. return only the search query";
+  }
+};
+
+/**
+ * Prepare query node system prompt
+ * @description This function is used to get the prepare query system prompt from the configuration yaml by index or return a default prompt
+ * @return {string}
+ */
+export const interpretSynthesisResultsPrompt = async (): Promise<string> => {
+  const collection = await getPromptCollection();
+
+  const interpretSynthesisResultsPrompt = await collection.findOne({
+    type: "interpretSynthesisResults",
+  });
+
+  if (interpretSynthesisResultsPrompt?.prompt) {
+    return interpretSynthesisResultsPrompt.prompt;
+  } else {
+    return "You are an assistant that extracts a search query from user input. return only the search query";
+  }
+};
+/**
  * interpret search node system prompt
  * @description This function is used to get the interpret search system prompt from the configuration yaml by index or return a default prompt
  * @return {string}
