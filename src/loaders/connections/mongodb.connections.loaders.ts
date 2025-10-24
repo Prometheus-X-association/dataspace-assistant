@@ -164,3 +164,11 @@ export async function getReportLogsCollection(): Promise<Collection> {
   const client = await getMongodbConnection(process.env.MONGODB_URI || "");
   return client.db(process.env.DB || "").collection("report_logs");
 }
+
+/**
+ * return visionstrust_vector collection
+ */
+export async function getVisionstrustVectorCollection(): Promise<Collection> {
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  return client.db(process.env.DB).collection("visionstrust_vector");
+}

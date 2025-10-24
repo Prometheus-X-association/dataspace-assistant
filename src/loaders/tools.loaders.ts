@@ -11,6 +11,7 @@ import {
   getFileVectorCollection,
   getKnowledgeVectorCollection,
   getOfferVectorCollection,
+  getVisionstrustVectorCollection,
 } from "./connections/mongodb.connections.loaders";
 
 /**
@@ -104,15 +105,31 @@ const knowledgeTool = tool(
 );
 
 /**
+ * Visionstrust product details tool
+ */
+const VisionstrustTool = tool(
+  async (input) => {
+    const store = StoreSingletons.get();
+    return await store.getCollectionDocuments(
+      await getVisionstrustVectorCollection(),
+    );
+  },
+  {
+    name: "search_visionstrust",
+    description: "Search MongoDB by exact text match",
+    schema: z
+      .string()
+      .describe("The query to search for in MongoDB by exact text match."),
+  },
+);
+
+/**
  * synthesis offer tool
  */
 const synthesisOffersSearchTool = tool(
   async (input) => {
     const store = StoreSingletons.get();
-    return await store.getRetrieverResult(
-      input as unknown as string,
-      await getOfferVectorCollection(),
-    );
+    return await store.getRetrieverResult(input as unknown as string);
   },
   {
     name: "search_offers",

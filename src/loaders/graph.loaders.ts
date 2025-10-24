@@ -47,7 +47,7 @@ import {
  * Default function to call the model with all the tools and with the system prompt from agent.yaml
  * @param state
  */
-async function callModel(state: typeof GraphState.State) {
+export async function callModel(state: typeof GraphState.State) {
   try {
     const model = ModelSingletons.get().model;
 
@@ -89,7 +89,7 @@ async function callModel(state: typeof GraphState.State) {
  * @return "tools" | "__end__"
  * @param state
  */
-function shouldContinue(state: typeof GraphState.State) {
+export function shouldContinue(state: typeof GraphState.State) {
   const messages = state.messages;
   const lastMessage = messages[messages.length - 1] as AIMessage;
   // If the LLM makes a tool call, then we route to the "tools" node
@@ -104,7 +104,7 @@ function shouldContinue(state: typeof GraphState.State) {
  * summarize history messages
  * @param state
  */
-async function summarizeMessages(state: typeof GraphState.State) {
+export async function summarizeMessages(state: typeof GraphState.State) {
   try {
     const { messages } = state;
     if (messages.length > 5) {
@@ -150,7 +150,7 @@ async function summarizeMessages(state: typeof GraphState.State) {
  * Report agent Workflow
  * validate the user Message or ask to clarify
  */
-const validateQuery = new RunnableLambda({
+export const validateQuery = new RunnableLambda({
   func: async (state: any) => {
     try {
       Logger.info({ message: "🔎 Executing validateQuery" });
@@ -186,7 +186,7 @@ const validateQuery = new RunnableLambda({
  * @description use state.userMessage and output state.query
  * @param state
  */
-async function prepareQuery(state: typeof GraphState.State) {
+export async function prepareQuery(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "1 - ❓ Executing prepareQuery" });
     const model = ModelSingletons.get().model;
@@ -209,7 +209,7 @@ async function prepareQuery(state: typeof GraphState.State) {
  * @description use state.query and output state.webResults
  * @param state
  */
-async function webSearch(state: typeof GraphState.State) {
+export async function webSearch(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "2 - 🌐 Executing webSearch" });
     const results = await webSearchTool.invoke({ query: state.query });
@@ -229,7 +229,7 @@ async function webSearch(state: typeof GraphState.State) {
  * @description use state.webResults and output state.interpretation
  * @param state
  */
-async function interpretSearch(state: typeof GraphState.State) {
+export async function interpretSearch(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "3 - 🤔 Executing interpretSearch" });
     const model = ModelSingletons.get();
@@ -253,7 +253,7 @@ async function interpretSearch(state: typeof GraphState.State) {
  * @description use state.interpretation and output state.blueprints
  * @param state
  */
-async function blueprints(state: typeof GraphState.State) {
+export async function blueprints(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "🗺️ Executing blueprints" });
     const blueprints = await searchBlueprintsTool.invoke(state.interpretation);
@@ -269,11 +269,11 @@ async function blueprints(state: typeof GraphState.State) {
  * @description use state.useCase and output state.chatbotResults
  * @param state
  */
-async function offerSearch(state: typeof GraphState.State) {
+export async function offerSearch(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "🎁 Executing offerSearch" });
     const chatbotResults = await synthesisOffersSearchTool.invoke(
-      state.useCase,
+      state.userMessage,
     );
     return { ...state, chatbotResults };
   } catch (error) {
@@ -284,13 +284,106 @@ async function offerSearch(state: typeof GraphState.State) {
 
 /**
  * Report agent workflow
+ * use knowledge_vector
+ * @description use
+ * @param state
+ */
+export async function knowledge(state: typeof GraphState.State) {
+  try {
+    Logger.info({ message: "4 - 💡 Executing knowledge" });
+    const knowledge = await knowledgeTool.invoke(state.interpretation);
+    Logger.log({
+      message: `⤷ Knowledge base retrieved: ${JSON.stringify(knowledge.map((element: any) => element.pageContent))}`,
+    });
+    return { ...state, knowledge };
+  } catch (error) {
+    Logger.error({ message: (error as unknown as any).message });
+    return { ...state, knowledge: "error", error };
+  }
+}
+
+/**
+ * Report agent workflow
+ * use visionstrust_vector
+ * @description use
+ * @param state
+ */
+export async function visionstrustProductSheet(state: typeof GraphState.State) {
+  try {
+    Logger.info({ message: "5 - 💡 Executing visionstrust product sheet" });
+    const productSheet = await knowledgeTool.invoke("");
+    Logger.log({
+      message: `⤷ Product Sheet retrieved: ${JSON.stringify(productSheet.map((element: any) => element.pageContent))}`,
+    });
+    return { ...state, productSheet };
+  } catch (error) {
+    Logger.error({ message: (error as unknown as any).message });
+    return { ...state, knowledge: "error", error };
+  }
+}
+
+/**
+ * Report agent workflow
+ * use building_block_vector
+ * @description use
+ * @param state
+ */
+export async function buildingBlocks(state: typeof GraphState.State) {
+  try {
+    Logger.info({ message: "6 - 🧱 Executing buildingBlocks" });
+    const buildingBlocks = await searchBuildingBlockTool.invoke(
+      state.interpretation,
+    );
+    Logger.log({
+      message: `⤷ Building blocks retrieved: ${JSON.stringify(buildingBlocks.map((element: any) => element.pageContent))}`,
+    });
+    return { ...state, buildingBlocks };
+  } catch (error) {
+    Logger.error({ message: (error as unknown as any).message });
+    return { ...state, buildingBlocks: "error", error };
+  }
+}
+
+/**
+ * Report agent Workflow
+ * Generate a use case
+ */
+export const generateUseCase = new RunnableLambda({
+  func: async (state: any) => {
+    try {
+      Logger.info({ message: "7 - ➡️ Executing generateUseCase" });
+
+      const model = ModelSingletons.get();
+
+      const useCase = await model.invoke([
+        new SystemMessage(await generateUseCasePrompt(state)),
+        state.interpretation,
+      ]);
+
+      Logger.log({
+        message: `⤷ Generate use cases: ${JSON.stringify(useCase, null, 2)}`,
+      });
+
+      return {
+        ...state,
+        useCase,
+      };
+    } catch (error) {
+      Logger.error({ message: (error as unknown as any).message });
+      return { ...state, useCase: "error", error };
+    }
+  },
+});
+
+/**
+ * Report agent workflow
  * use offersSearchAgentTool
  * @description use state.useCase and output state.chatbotResults
  * @param state
  */
-async function chatbotSearch(state: typeof GraphState.State) {
+export async function chatbotSearch(state: typeof GraphState.State) {
   try {
-    Logger.info({ message: "7 - 🤖 Asking synthesis agent" });
+    Logger.info({ message: "8 - 🤖 Asking synthesis agent" });
 
     const model = ModelSingletons.get();
 
@@ -318,61 +411,20 @@ async function chatbotSearch(state: typeof GraphState.State) {
 
 /**
  * Report agent workflow
- * use building_block_vector
- * @description use
- * @param state
- */
-async function buildingBlocks(state: typeof GraphState.State) {
-  try {
-    Logger.info({ message: "5 - 🧱 Executing buildingBlocks" });
-    const buildingBlocks = await searchBuildingBlockTool.invoke(
-      state.interpretation,
-    );
-    Logger.log({
-      message: `⤷ Building blocks retrieved: ${JSON.stringify(buildingBlocks.map((element: any) => element.pageContent))}`,
-    });
-    return { ...state, buildingBlocks };
-  } catch (error) {
-    Logger.error({ message: (error as unknown as any).message });
-    return { ...state, buildingBlocks: "error", error };
-  }
-}
-
-/**
- * Report agent workflow
- * use knowledge_vector
- * @description use
- * @param state
- */
-async function knowledge(state: typeof GraphState.State) {
-  try {
-    Logger.info({ message: "4 - 💡 Executing knowledge" });
-    const knowledge = await knowledgeTool.invoke(state.interpretation);
-    Logger.log({
-      message: `⤷ Knowledge base retrieved: ${JSON.stringify(knowledge.map((element: any) => element.pageContent))}`,
-    });
-    return { ...state, knowledge };
-  } catch (error) {
-    Logger.error({ message: (error as unknown as any).message });
-    return { ...state, knowledge: "error", error };
-  }
-}
-
-/**
- * Report agent workflow
  * use LLM
  * @description use all state to create a context and perform the systemPrompt and userPrompt to the LLM and generate a complete report
  * @param state
  */
-async function generateReport(state: typeof GraphState.State) {
+export async function generateReport(state: typeof GraphState.State) {
   try {
-    Logger.info({ message: "8 - 📝 Executing generateReport" });
+    Logger.info({ message: "9 - 📝 Executing generateReport" });
     const model = ModelSingletons.get();
 
     const contextTexts = `userMessage: ${state.userMessage},
             query: ${state.query},
             interpretation: ${state.interpretation},
             useCase: ${state.useCase},
+            visionstrustProductSheet: ${state.productSheet},
             knowledge: ${state.knowledge},
             buildingBlocks: ${state.buildingBlocks},
             chatbotResults: ${state.chatbotResults}`;
@@ -462,7 +514,7 @@ export async function storeReport(
  * Report agent Workflow
  *
  */
-const askForClarification = new RunnableLambda({
+export const askForClarification = new RunnableLambda({
   func: async (state: any) => {
     try {
       Logger.info({ message: "🔎 Executing askForClarification" });
@@ -473,185 +525,3 @@ const askForClarification = new RunnableLambda({
     }
   },
 });
-
-/**
- * Report agent Workflow
- * Generate a use case
- */
-const generateUseCase = new RunnableLambda({
-  func: async (state: any) => {
-    try {
-      Logger.info({ message: "6 - ➡️ Executing generateUseCase" });
-
-      const model = ModelSingletons.get();
-
-      const useCase = await model.invoke([
-        new SystemMessage(await generateUseCasePrompt(state)),
-        state.interpretation,
-      ]);
-
-      Logger.log({
-        message: `⤷ Generate use cases: ${JSON.stringify(useCase, null, 2)}`,
-      });
-
-      return {
-        ...state,
-        useCase,
-      };
-    } catch (error) {
-      Logger.error({ message: (error as unknown as any).message });
-      return { ...state, useCase: "error", error };
-    }
-  },
-});
-
-/**
- * LangGraph workflow
- * By default callModel, shouldContinue and the tools are used
- * if the query param type is set to report the report worflow will be used
- * @param type string
- * @param threadId
- */
-export const agentWorkflow = async (type?: string, threadId?: string) => {
-  const workflow = new StateGraph(GraphState);
-
-  if (threadId) {
-    const collection = await getReportCollection();
-    const reportExists = await collection.find({ threadId }).toArray();
-    if (reportExists.length > 0) {
-      type = "agent";
-    }
-  }
-
-  if (type && type === "report" && threadId) {
-    Logger.info({ message: "📝 Report agent workflow" });
-    workflow
-      //TODO continional
-      // .addNode("SummarizeMessages", summarizeMessages)
-      .addNode("LLM_prepare_query", prepareQuery)
-      .addNode("WebSearch", webSearch)
-      .addNode("LLM_interpret_search", interpretSearch)
-      .addNode("Knowledge", knowledge)
-      .addNode("BBSearch", buildingBlocks)
-      .addNode("LLM_generate_use_case", generateUseCase)
-      .addNode("LLM_chatbot_search", chatbotSearch)
-      .addNode("LLM_generate_report", generateReport)
-      .addEdge("__start__", "LLM_prepare_query")
-      .addEdge("LLM_prepare_query", "WebSearch")
-      .addEdge("WebSearch", "LLM_interpret_search")
-      .addEdge("LLM_interpret_search", "Knowledge")
-      .addEdge("Knowledge", "BBSearch")
-      .addEdge("BBSearch", "LLM_generate_use_case")
-      .addEdge("LLM_generate_use_case", "LLM_chatbot_search")
-      .addEdge("LLM_chatbot_search", "LLM_generate_report")
-      .addEdge("LLM_generate_report", "__end__");
-  } else {
-    Logger.info({ message: "Default agent workflow" });
-    workflow
-      // .addNode("SummarizeMessages", summarizeMessages)
-      .addNode("agent", callModel)
-      .addNode("tools", toolNode)
-      .addEdge("__start__", "agent")
-      // .addEdge("__start__", "SummarizeMessages")
-      // .addEdge("SummarizeMessages", "agent")
-      .addConditionalEdges("agent", shouldContinue)
-      .addEdge("tools", "agent");
-  }
-
-  return workflow;
-};
-
-/**
- * Report agent Workflow
- */
-export const reportAgentWorkflow = async () => {
-  Logger.info({ message: "📝 Report agent workflow" });
-  const workflow = new StateGraph(GraphState);
-
-  workflow
-    .addNode("DecideFlow", async (state) => {
-      if (state.report) return { path: "defaultFlow" };
-      return { path: "reportFlow" };
-    })
-    .addNode("agent", callModel)
-    .addNode("tools", toolNode)
-    // .addNode("SummarizeMessages", summarizeMessages)
-    .addNode("LLM_prepare_query", prepareQuery)
-    .addNode("WebSearch", webSearch)
-    .addNode("LLM_interpret_search", interpretSearch)
-    .addNode("Knowledge", knowledge)
-    .addNode("BBSearch", buildingBlocks)
-    .addNode("LLM_generate_use_case", generateUseCase)
-    .addNode("LLM_chatbot_search", chatbotSearch)
-    .addNode("LLM_generate_report", generateReport)
-    .addEdge("__start__", "DecideFlow")
-    .addConditionalEdges(
-      "DecideFlow",
-      async (state) => {
-        return state.path;
-      },
-      {
-        reportFlow: "LLM_prepare_query",
-        defaultFlow: "agent",
-      },
-    )
-    // .addEdge("SummarizeMessages", "LLM_validate_query")
-    // .addConditionalEdges(
-    //     "LLM_validate_query",
-    //     async (state) => (state.is_valid ? "ok" : "clarify"),
-    //     {
-    //       ok: "LLM_prepare_query",
-    //       clarify: "AskForClarification",
-    //     }
-    // )
-    .addEdge("LLM_prepare_query", "WebSearch")
-    .addEdge("WebSearch", "LLM_interpret_search")
-    .addEdge("LLM_interpret_search", "Knowledge")
-    .addEdge("Knowledge", "BBSearch")
-    .addEdge("BBSearch", "LLM_generate_use_case")
-    .addEdge("LLM_generate_use_case", "LLM_chatbot_search")
-    .addEdge("LLM_chatbot_search", "LLM_generate_report")
-    .addEdge("LLM_generate_report", "__end__")
-    .addConditionalEdges("agent", shouldContinue)
-    .addEdge("tools", "agent");
-
-  return workflow;
-};
-
-/**
- * Default agent Workflow
- */
-export const defaultAgentWorkflow = async () => {
-  const workflow = new StateGraph(GraphState);
-  Logger.info({ message: "Default agent workflow" });
-  workflow
-    // .addNode("SummarizeMessages", summarizeMessages)
-    .addNode("agent", callModel)
-    .addNode("tools", toolNode)
-    .addEdge("__start__", "agent")
-    // .addEdge("__start__", "SummarizeMessages")
-    // .addEdge("SummarizeMessages", "agent")
-    .addConditionalEdges("agent", shouldContinue)
-    .addEdge("tools", "agent");
-
-  return workflow;
-};
-
-/**
- * Synthesis matching agent Workflow
- */
-export const synthesisMatchingAgentWorkflow = async () => {
-  Logger.info({ message: "Synthesis matching workflow" });
-  const workflow = new StateGraph(GraphState);
-  workflow
-    // .addNode("SummarizeMessages", summarizeMessages)
-    .addNode("agent", callModel)
-    .addNode("tools", toolNode)
-    .addEdge("__start__", "agent")
-    // .addEdge("__start__", "SummarizeMessages")
-    // .addEdge("SummarizeMessages", "agent")
-    .addConditionalEdges("agent", shouldContinue)
-    .addEdge("tools", "agent");
-
-  return workflow;
-};
