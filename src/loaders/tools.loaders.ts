@@ -129,10 +129,7 @@ const VisionstrustTool = tool(
 const synthesisOffersSearchTool = tool(
   async (input) => {
     const store = StoreSingletons.get();
-    return await store.getRetrieverResult(
-      input as unknown as string,
-      await getOfferVectorCollection(),
-    );
+    return await store.getRetrieverResult(input as unknown as string, await getOfferVectorCollection());
   },
   {
     name: "search_offers",

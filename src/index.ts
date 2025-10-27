@@ -7,7 +7,7 @@ import { EmbeddingSingletons } from "./singletons/embedding.singletons";
 import { ModelSingletons } from "./singletons/model.singletons";
 import cors from "cors";
 import fileUpload from "express-fileupload";
-import { Logger } from "./libs/loggers/index.loggers.libs";
+import {Logger, morganLoggersLibs} from "./libs/loggers/index.loggers.libs";
 
 async function start() {
   const app = express();
@@ -25,6 +25,10 @@ async function start() {
 
   //allow the file upload
   app.use(fileUpload());
+
+  app.set('json spaces', 2);
+
+  app.use(morganLoggersLibs);
 
   // Get collections
   const { collection } = await initConnection();

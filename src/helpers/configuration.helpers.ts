@@ -1,6 +1,7 @@
 import yaml from "js-yaml";
 import fs from "node:fs";
 import path from "path";
+import { synthesisAgentPrompt } from "./prompt.helpers";
 
 interface IConfiguration {
   summary: string[];
@@ -14,6 +15,7 @@ interface IConfiguration {
   generateUseCasePrompt: string[];
   schema: Record<string, any>[];
   userPrompt: string[];
+  synthesisAgentPrompt: string[];
 }
 
 /**

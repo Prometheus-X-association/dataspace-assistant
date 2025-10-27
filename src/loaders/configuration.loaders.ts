@@ -45,4 +45,7 @@ export const GraphState = Annotation.Root({
   type: Annotation<string>,
   path: Annotation<string>,
   productSheet: Annotation<unknown>,
+  synthesisQuery: Annotation<string>,
+  synthesisResults: Annotation<unknown>,
+  synthesisInterpretation: Annotation<string>,
 });
