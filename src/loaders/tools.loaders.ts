@@ -232,4 +232,5 @@ export {
   onboardingSearchTool,
   searchBuildingBlockTool,
   knowledgeTool,
+  VisionstrustTool
 };

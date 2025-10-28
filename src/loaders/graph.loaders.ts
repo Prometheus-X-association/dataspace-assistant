@@ -4,7 +4,6 @@ import {
   RemoveMessage,
   SystemMessage,
 } from "@langchain/core/messages";
-import { StateGraph } from "@langchain/langgraph";
 import { ModelSingletons } from "../singletons/model.singletons";
 import {
   chunkMessagesTool,
@@ -13,8 +12,8 @@ import {
   searchBlueprintsTool,
   searchBuildingBlockTool,
   synthesisOffersSearchTool,
-  toolNode,
   TOOLS,
+  VisionstrustTool,
   webSearchTool,
 } from "./tools.loaders";
 import { GraphState } from "./configuration.loaders";
@@ -30,7 +29,6 @@ import {
   interpretSearchPrompt, interpretSynthesisResultsPrompt,
   prepareQueryPrompt, prepareSynthesisQueryPrompt,
   summarizeMessagesPrompt,
-  systemPrompt,
   userPrompt,
   validateQueryPrompt,
 } from "../helpers/prompt.helpers";
@@ -92,11 +90,9 @@ export async function callModel(state: typeof GraphState.State) {
 export function shouldContinue(state: typeof GraphState.State) {
   const messages = state.messages;
   const lastMessage = messages[messages.length - 1] as AIMessage;
-  // If the LLM makes a tool call, then we route to the "tools" node
   if (lastMessage.tool_calls?.length) {
     return "tools";
   }
-  // Otherwise, we stop (reply to the user)
   return "__end__";
 }
 
@@ -277,7 +273,7 @@ export async function knowledge(state: typeof GraphState.State) {
     Logger.log({
       message: `⤷ Knowledge base retrieved: ${JSON.stringify(knowledge.map((element: any) => element.pageContent))}`,
     });
-    return { ...state, knowledge };
+    return { ...state, knowledge: JSON.stringify(knowledge.map((element: any) => element.pageContent)) };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
     return { ...state, knowledge: "error", error };
@@ -293,14 +289,17 @@ export async function knowledge(state: typeof GraphState.State) {
 export async function visionstrustProductSheet(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "5 - 💡 Executing visionstrust product sheet" });
-    const productSheet = await knowledgeTool.invoke("");
+    const productSheet = await VisionstrustTool.invoke("");
     Logger.log({
       message: `⤷ Product Sheet retrieved: ${JSON.stringify(productSheet.map((element: any) => element.pageContent))}`,
     });
-    return { ...state, productSheet };
+    return {
+      ...state,
+      productSheet: JSON.stringify(productSheet.map((element: any) => element.pageContent))
+    };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
-    return { ...state, knowledge: "error", error };
+    return { ...state, productSheet: "error", error };
   }
 }
 
@@ -415,6 +414,7 @@ export async function generateReport(state: typeof GraphState.State) {
       new SystemMessage(await generateReportPrompt(state.system)),
       new HumanMessage(userPrompt(contextTexts, state.userMessage, state.user)),
     ];
+
     const report = await model.invoke(prompt);
     const reportId = randomUUID();
 

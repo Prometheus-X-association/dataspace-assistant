@@ -225,9 +225,7 @@ export const interpretSearchPrompt = async (): Promise<string> => {
 export const generateUseCasePrompt = async (
   state: typeof GraphState.State,
 ): Promise<string> => {
-  const knowledge = (state as any).knowledge.map(
-    (element: { pageContent: any }) => element.pageContent + "\n\n",
-  );
+  const knowledge = state.knowledge;
 
   const defaultPrompt = `You are a **senior product analyst specialized in data ecosystems, AI, and dataspaces**.  
          Your task is to create a **precise, actionable software use case** based on the provided **analysis and web findings**.  

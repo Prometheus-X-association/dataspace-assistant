@@ -92,6 +92,7 @@ export const synthesisMatchingAgentWorkflow = async () => {
     .addNode("PrepareSynthesisQuery", prepareSynthesisQuery)
     .addNode("OfferSearch", offerSearch)
     .addNode("InterpretResults", interpretSynthesisResults)
+      //TODO add node to store
     .addEdge("__start__", "PrepareSynthesisQuery")
     .addEdge("PrepareSynthesisQuery", "OfferSearch")
     .addEdge("OfferSearch", "InterpretResults")
