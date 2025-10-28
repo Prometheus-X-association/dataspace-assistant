@@ -318,7 +318,7 @@ export async function buildingBlocks(state: typeof GraphState.State) {
     Logger.log({
       message: `⤷ Building blocks retrieved: ${JSON.stringify(buildingBlocks.map((element: any) => element.pageContent))}`,
     });
-    return { ...state, buildingBlocks };
+    return { ...state, buildingBlocks: JSON.stringify(buildingBlocks.map((element: any) => element.pageContent)) };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
     return { ...state, buildingBlocks: "error", error };
