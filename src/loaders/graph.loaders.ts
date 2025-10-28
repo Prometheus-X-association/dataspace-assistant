@@ -415,6 +415,8 @@ export async function generateReport(state: typeof GraphState.State) {
       new HumanMessage(userPrompt(contextTexts, state.userMessage, state.user)),
     ];
 
+    Logger.log({message : JSON.stringify(prompt, null, 2)});
+
     const report = await model.invoke(prompt);
     const reportId = randomUUID();
 
