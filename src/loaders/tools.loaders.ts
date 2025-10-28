@@ -7,11 +7,11 @@ import { ToolNode } from "@langchain/langgraph/prebuilt";
 import { GraphState } from "./configuration.loaders";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import {
-  getBuildingBlockCollection,
-  getFileVectorCollection,
-  getKnowledgeVectorCollection,
-  getOfferVectorCollection,
-  getVisionstrustVectorCollection,
+    getBuildingBlockCollection, getBuildingBlockSummaryCollection,
+    getFileVectorCollection,
+    getKnowledgeVectorCollection,
+    getOfferVectorCollection,
+    getVisionstrustVectorCollection,
 } from "./connections/mongodb.connections.loaders";
 
 /**
@@ -73,7 +73,7 @@ const searchBuildingBlockTool = tool(
   async (input) => {
     const store = StoreSingletons.get();
     return await store.getCollectionDocuments(
-      await getBuildingBlockCollection(),
+      await getBuildingBlockSummaryCollection(),
     );
   },
   {

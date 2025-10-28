@@ -47,7 +47,8 @@ export class ModelSingletons {
         case "ministral-3b-latest":
         case "magistral-medium-latest":
         case "magistral-small-latest":
-        case "mistral-medium-latest": {
+        case "mistral-medium-latest":
+        case "mistral-large-latest": {
           Logger.debug({
             message: `Using MistralModelsLoaders with model ${process.env.MODEL}👾`,
           });

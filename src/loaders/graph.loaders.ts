@@ -29,7 +29,6 @@ import {
   interpretSearchPrompt, interpretSynthesisResultsPrompt,
   prepareQueryPrompt, prepareSynthesisQueryPrompt,
   summarizeMessagesPrompt,
-  userPrompt,
   validateQueryPrompt,
 } from "../helpers/prompt.helpers";
 import { Logger } from "../libs/loggers/index.loggers.libs";
@@ -40,6 +39,7 @@ import {
   getReportCollection,
   getReportLogsCollection,
 } from "./connections/mongodb.connections.loaders";
+import {encodingForModel} from "@langchain/core/utils/tiktoken";
 
 /**
  * Default function to call the model with all the tools and with the system prompt from agent.yaml
@@ -311,14 +311,15 @@ export async function visionstrustProductSheet(state: typeof GraphState.State) {
  */
 export async function buildingBlocks(state: typeof GraphState.State) {
   try {
-    Logger.info({ message: "6 - 🧱 Executing buildingBlocks" });
-    const buildingBlocks = await searchBuildingBlockTool.invoke(
-      state.interpretation,
-    );
+    Logger.info({ message: "7 - 🧱 Executing buildingBlocks" });
+
+    const buildingBlocks = await searchBuildingBlockTool.invoke('');
+
     Logger.log({
-      message: `⤷ Building blocks retrieved: ${JSON.stringify(buildingBlocks.map((element: any) => element.pageContent))}`,
+      message: `⤷ Building blocks retrieved: ${buildingBlocks.length}`,
     });
-    return { ...state, buildingBlocks: JSON.stringify(buildingBlocks.map((element: any) => element.pageContent)) };
+
+    return { ...state, buildingBlocks };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
     return { ...state, buildingBlocks: "error", error };
@@ -332,7 +333,7 @@ export async function buildingBlocks(state: typeof GraphState.State) {
 export const generateUseCase = new RunnableLambda({
   func: async (state: any) => {
     try {
-      Logger.info({ message: "7 - ➡️ Executing generateUseCase" });
+      Logger.info({ message: "6 - ➡️ Executing generateUseCase" });
 
       const model = ModelSingletons.get();
 
@@ -385,6 +386,7 @@ export async function chatbotSearch(state: typeof GraphState.State) {
 
     return { ...state, chatbotResults };
   } catch (error) {
+    console.log(error)
     Logger.error({ message: (error as unknown as any).message });
     return { ...state, chatbotResults: "error", error: error };
   }
@@ -396,41 +398,186 @@ export async function chatbotSearch(state: typeof GraphState.State) {
  * @description use all state to create a context and perform the systemPrompt and userPrompt to the LLM and generate a complete report
  * @param state
  */
+// export async function generateReport(state: typeof GraphState.State) {
+//   try {
+//     Logger.info({ message: "9 - 📝 Executing generateReport" });
+//
+//     const model = new ChatMistralAI({
+//       model: "mistral-large-latest",
+//       temperature: 0.7,
+//       maxTokens: 16000,
+//       streaming: true,
+//       apiKey: process.env.MISTRAL_API_KEY,
+//     });
+//
+//
+//     const contextTexts = `userMessage: ${state.userMessage},
+//             query: ${state.query},
+//             interpretation: ${state.interpretation},
+//             useCase: ${state.useCase},
+//             visionstrustProductSheet: ${state.productSheet},
+//             knowledge: ${state.knowledge},
+//             buildingBlocks: ${state.buildingBlocks},
+//             chatbotResults: ${state.chatbotResults}`;
+//
+//     const prompt = [
+//       new SystemMessage(await generateReportPrompt(state.system)),
+//       new HumanMessage(userPrompt(contextTexts, state.userMessage, state.user)),
+//     ];
+//
+//     Logger.log({message : JSON.stringify(prompt, null, 2)});
+//
+//     const report = await model.invoke(prompt);
+//     const reportId = randomUUID();
+//
+//     const newMessage = {
+//       type: "ai",
+//       content: report?.content ?? report,
+//       kwargs: { reportId },
+//     };
+//
+//     return {
+//       ...state,
+//       messages: [...state.messages, newMessage],
+//       reportId,
+//       report: report?.content ?? report,
+//     };
+//   } catch (error) {
+//     Logger.error({ message: (error as unknown as any).message });
+//     return {
+//       ...state,
+//       messages: "error",
+//       reportId: "error",
+//       report: "error",
+//       error,
+//     };
+//   }
+// }
 export async function generateReport(state: typeof GraphState.State) {
   try {
-    Logger.info({ message: "9 - 📝 Executing generateReport" });
-    const model = ModelSingletons.get();
+    Logger.info({ message: "9 - 📝 Executing generateReport with Mistral Large" });
 
-    const contextTexts = `userMessage: ${state.userMessage},
+    // MISTRAL LARGE : 128K tokens input + plus de tokens output
+    // const model = new ChatMistralAI({
+    //   model: "ministral-8b-latest", // 128K au lieu de 32K
+    //   temperature: 0.7,
+    //   maxTokens: 16000,
+    //   streaming: true,
+    //   apiKey: process.env.MISTRAL_API_KEY,
+    // });
+
+    const model = ModelSingletons.get().model;
+
+    const contextTexts = `
+    Generate a report with these inputs:
+            ---
+            **userMessage**: ${state.userMessage},
+            --- END userMessage
             query: ${state.query},
+            --- END query
             interpretation: ${state.interpretation},
+            --- END interpretation
             useCase: ${state.useCase},
+            --- END useCase
             visionstrustProductSheet: ${state.productSheet},
+            --- END visionstrustProductSheet
             knowledge: ${state.knowledge},
+            --- END knowledge
             buildingBlocks: ${state.buildingBlocks},
-            chatbotResults: ${state.chatbotResults}`;
+            --- END buildingBlocks
+            chatbotResults: ${state.chatbotResults}
+            --- END chatbotResults`;
+
+    // Compter les tokens d'input
+    const encoding = await encodingForModel("gpt-4");
+    const inputTokens = encoding.encode(contextTexts).length;
+
+    Logger.info({
+      message: `Input tokens: ${inputTokens} / 128000 (${Math.round(inputTokens/1280)}%)`
+    });
+
+    if (inputTokens > 120000) {
+      Logger.warn({ message: "⚠️ Context too large, truncation may occur" });
+    }
+
+    const systemPrompt = await generateReportPrompt(state.system);
+    const systemTokens = encoding.encode(systemPrompt).length;
+
+    Logger.info({
+      message: `System prompt: ${systemTokens} tokens, Total input: ${inputTokens + systemTokens} tokens`
+    });
 
     const prompt = [
-      new SystemMessage(await generateReportPrompt(state.system)),
-      new HumanMessage(userPrompt(contextTexts, state.userMessage, state.user)),
+      new SystemMessage(systemPrompt),
+      new HumanMessage(contextTexts),
     ];
 
-    Logger.log({message : JSON.stringify(prompt, null, 2)});
+    // Streaming pour détecter les coupures
+    let fullReport = "";
+    let lastChunkTime = Date.now();
+    let chunkCount = 0;
+    const startTime = Date.now();
 
-    const report = await model.invoke(prompt);
+    const stream = await model.stream(prompt);
+
+    for await (const chunk of stream) {
+      const content = typeof chunk.content === 'string'
+          ? chunk.content
+          : JSON.stringify(chunk.content);
+
+      fullReport += content;
+      chunkCount++;
+      lastChunkTime = Date.now();
+
+      // Log pour débugger les coupures
+      if (chunkCount % 50 === 0) {
+        Logger.debug({
+          message: `Chunk ${chunkCount}: ${fullReport.length} chars generated`
+        });
+      }
+    }
+
+    const duration = Date.now() - startTime;
+    const outputTokens = encoding.encode(fullReport).length;
+
+    Logger.info({
+      message: `✅ Report complete: ${chunkCount} chunks, ${outputTokens} output tokens in ${duration}ms`
+    });
+
+    // Vérifier si la réponse semble incomplète
+    const seemsIncomplete =
+        !fullReport.endsWith('.') &&
+        !fullReport.endsWith('!') &&
+        !fullReport.endsWith('?') &&
+        !fullReport.includes('##');
+
+    if (seemsIncomplete || outputTokens >= 15500) {
+      Logger.warn({
+        message: `⚠️ Response may be incomplete: ${outputTokens} tokens, ends with: "${fullReport.slice(-50)}"`
+      });
+    }
+
     const reportId = randomUUID();
 
     const newMessage = {
       type: "ai",
-      content: report,
-      kwargs: { reportId },
+      content: fullReport,
+      kwargs: {
+        reportId,
+        inputTokens: inputTokens + systemTokens,
+        outputTokens,
+        totalTokens: inputTokens + systemTokens + outputTokens,
+        duration,
+        chunks: chunkCount,
+        complete: !seemsIncomplete,
+      },
     };
 
     return {
       ...state,
       messages: [...state.messages, newMessage],
       reportId,
-      report,
+      report: fullReport,
     };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
@@ -443,6 +590,7 @@ export async function generateReport(state: typeof GraphState.State) {
     };
   }
 }
+
 
 /**
  * Report agent workflow

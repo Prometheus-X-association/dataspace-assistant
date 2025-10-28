@@ -48,6 +48,7 @@
     "express": "^5.1.0",
     "express-fileupload": "^1.5.2",
     "handlebars": "^4.7.8",
+    "js-tiktoken": "^1.0.21",
     "js-yaml": "^4.1.0",
     "jsonwebtoken": "^9.0.2",
     "langchain": "^0.3.0",

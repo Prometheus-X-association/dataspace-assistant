@@ -126,6 +126,14 @@ export async function getBuildingBlockCollection(): Promise<Collection> {
 }
 
 /**
+ * return building_blocks_summary collection
+ */
+export async function getBuildingBlockSummaryCollection(): Promise<Collection> {
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  return client.db(process.env.DB).collection("building_blocks_summary");
+}
+
+/**
  * return offers_vector collection
  */
 export async function getOfferVectorCollection(): Promise<Collection> {
