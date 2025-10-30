@@ -18,6 +18,7 @@ import {
     reportAgentWorkflow,
     synthesisMatchingAgentWorkflow,
 } from "../workflow.loaders";
+import {Collection, Document as MongoDocument} from "mongodb";
 
 /**
  * Mistral Model Loaders Class
@@ -92,6 +93,8 @@ export class MistralModelsLoaders extends ModelLoaders {
      * @param system
      * @param user
      * @param threadId
+     * @param collection
+     * @param prompt
      * @return Promise<string>
      * @description This method is used to use the model as a RAG and return the output of the model as a string
      */
@@ -100,9 +103,11 @@ export class MistralModelsLoaders extends ModelLoaders {
         system: number,
         user: number,
         threadId?: string,
+        collection?: Collection<MongoDocument>,
+        prompt?: string
     ): Promise<string> {
         try {
-            const contextTexts = await this.store.getRetrieverResult(message);
+            const contextTexts = await this.store.getRetrieverResult(message, collection);
 
             const chatHistory = new MongoDBChatMessageHistory({
                 collection: await getChatHistoryCollection(),
@@ -117,7 +122,7 @@ export class MistralModelsLoaders extends ModelLoaders {
             });
 
             return await this.call(
-                `${systemPrompt(system)}\n${userPrompt(contextTexts, message, user)}`,
+                `${prompt ?? systemPrompt(system)}\n${userPrompt(contextTexts, message, user)}`,
             );
         } catch (error) {
             throw error;

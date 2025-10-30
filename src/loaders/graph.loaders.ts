@@ -313,13 +313,13 @@ export async function buildingBlocks(state: typeof GraphState.State) {
   try {
     Logger.info({ message: "7 - 🧱 Executing buildingBlocks" });
 
-    const buildingBlocks = await searchBuildingBlockTool.invoke('');
+    const buildingBlocks = await searchBuildingBlockTool.invoke(state.useCase);
 
     Logger.log({
       message: `⤷ Building blocks retrieved: ${buildingBlocks.length}`,
     });
 
-    return { ...state, buildingBlocks };
+    return { ...state, buildingBlocks: buildingBlocks.map((element: any) => element.pageContent) };
   } catch (error) {
     Logger.error({ message: (error as unknown as any).message });
     return { ...state, buildingBlocks: "error", error };

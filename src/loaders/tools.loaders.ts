@@ -72,6 +72,10 @@ const searchBlueprintsTool = tool(
 const searchBuildingBlockTool = tool(
   async (input) => {
     const store = StoreSingletons.get();
+      // return await store.getRetrieverResult(
+      //     input as unknown as string,
+      //     await getBuildingBlockCollection(),
+      // );
     return await store.getCollectionDocuments(
       await getBuildingBlockSummaryCollection(),
     );

@@ -180,3 +180,11 @@ export async function getVisionstrustVectorCollection(): Promise<Collection> {
   const client = await getMongodbConnection(process.env.MONGODB_URI || "");
   return client.db(process.env.DB).collection("visionstrust_vector");
 }
+
+/**
+ * return use_cases_vector collection
+ */
+export async function getUseCasesCollection(): Promise<Collection> {
+  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  return client.db(process.env.DB).collection("use_cases_vector");
+}

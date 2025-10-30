@@ -418,3 +418,22 @@ export const summarizeMessagesPrompt = (): string => {
     return "You are a summarization assistant. Summarize the following conversation to preserve essential context for a future step. Keep key goals, facts, and data needs. Remove greetings, filler, or redundant info.";
   }
 };
+
+/**
+ * Use case prompt
+ * @description This function is used to get the prepare query system prompt from the configuration yaml by index or return a default prompt
+ * @return {string}
+ */
+export const useCasePrompt = async (): Promise<string> => {
+  const collection = await getPromptCollection();
+
+  const prepareQueryPrompts = await collection.findOne({
+    type: "useCase",
+  });
+
+  if (prepareQueryPrompts?.prompt) {
+    return prepareQueryPrompts.prompt;
+  } else {
+    return "You are a retrieval-augmented assistant. Answer only using the Context. Do not use outside knowledge. If the Context is insufficient, reply \"insufficient_context\" and ask a brief clarifying question. Be concise and honest.";
+  }
+};

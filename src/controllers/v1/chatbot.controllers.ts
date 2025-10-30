@@ -3,7 +3,9 @@ import { StoreSingletons } from "../../singletons/store.singletons";
 import { ModelSingletons } from "../../singletons/model.singletons";
 import "dotenv/config";
 import { LoggersLibs as Logger } from "../../libs/loggers/loggers.libs";
-import { UUID } from "mongodb";
+import {Collection, UUID, Document as MongoDocument } from "mongodb";
+import {getOfferVectorCollection, getUseCasesCollection} from "../../loaders/connections/mongodb.connections.loaders";
+import {interpretSynthesisResultsPrompt, useCasePrompt} from "../../helpers/prompt.helpers";
 
 /**
  * Chat route
@@ -55,8 +57,8 @@ export const chat = async (req: Request, res: Response): Promise<Response> => {
       });
   };
 
-  const useRAGAndReturnResponse = async (): Promise<Response> => {
-    const response = await model.useRAG(message, system, user, threadId);
+  const useRAGAndReturnResponse = async (collection?: Collection<MongoDocument>, prompt?: string): Promise<Response> => {
+    const response = await model.useRAG(message, system, user, threadId, collection, prompt);
     return returnResponse(response);
   };
 
@@ -74,10 +76,12 @@ export const chat = async (req: Request, res: Response): Promise<Response> => {
   try {
     switch (type) {
       case "rag":
-        return await useRAGAndReturnResponse();
+      case "synthesis-matching":
+        return await useRAGAndReturnResponse(await getOfferVectorCollection(), await interpretSynthesisResultsPrompt());
+      case "usecase":
+        return await useRAGAndReturnResponse(await getUseCasesCollection(), await useCasePrompt());
       case "agent":
       case "report":
-      case "synthesis-matching":
         return await useAgentAndReturnResponse();
       default:
         return await useRAGAndReturnResponse();

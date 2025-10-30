@@ -1,4 +1,5 @@
 import { BaseMemory } from "@langchain/core/memory";
+import {Collection, Document as MongoDocument} from "mongodb";
 
 /**
  * Abstract class for the Model
@@ -89,6 +90,8 @@ export abstract class ModelLoaders {
    * @param systemPrompt
    * @param userPrompt
    * @param threadId
+   * @param collection
+   * @param prompt
    * @return {Promise<string>}
    */
   abstract useRAG(
@@ -96,6 +99,8 @@ export abstract class ModelLoaders {
     systemPrompt: number,
     userPrompt: number,
     threadId?: string,
+    collection?: Collection<MongoDocument>,
+    prompt?: string,
   ): Promise<string>;
 
   /**
