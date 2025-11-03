@@ -378,7 +378,7 @@ export async function chatbotSearch(state: typeof GraphState.State) {
       message: `⤷ Use case interpretation result before synthesis: ${JSON.stringify(interpretation, null, 2)}`,
     });
 
-    const chatbotResults = await offersSearchAgentTool.invoke(interpretation);
+    const chatbotResults = await synthesisOffersSearchTool.invoke(interpretation);
 
     Logger.log({
       message: `⤷ Synthesis offer results: ${JSON.stringify(chatbotResults, null, 2)}`,
