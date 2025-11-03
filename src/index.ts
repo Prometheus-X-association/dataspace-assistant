@@ -34,16 +34,15 @@ async function start() {
 
   app.use(morganLoggersLibs);
 
+  // for user message Middleware
   app.use((req, res, next) => {
     req.headers['createdAt'] = new Date().toISOString();
     next();
   });
 
   app.use((req, res, next) => {
-    // On garde une référence de la méthode originale
     const originalJson = res.json;
 
-    // On remplace res.json par notre version
     res.json = function (body) {
       res.locals.responseBody = body; // Stocker le body ici
       const result = originalJson.call(this, body); // Appeler la vraie méthode

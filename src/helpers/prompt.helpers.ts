@@ -8,7 +8,7 @@ import { getPromptCollection } from "../loaders/connections/mongodb.connections.
  * System prompt
  * @description This function is used to get the system prompt by index
  * @param index
- * @return {string}
+ * @return Promise{string}
  */
 export const systemPrompt = (index: number): string => {
   //define register to add the stringifies schema into the system prompt
@@ -31,7 +31,7 @@ export const systemPrompt = (index: number): string => {
 /**
  * Agent prompt
  * @description This function is used to get the agent prompt by index
- * @return {string}
+ * @return Promise{string}
  */
 export const agentPrompt = async (): Promise<string> => {
   const collection = await getPromptCollection();
@@ -74,7 +74,7 @@ export const agentPrompt = async (): Promise<string> => {
  * Agent prompt
  * @description This function is used to get the agent prompt by index
  * @param index
- * @return {string}
+ * @return Promise{string}
  */
 export const synthesisAgentPrompt = (index: number): string => {
   if (
@@ -126,7 +126,7 @@ export const synthesisAgentPrompt = (index: number): string => {
  * @param contextTexts
  * @param message
  * @param index
- * @return {string}
+ * @return Promise{string}
  */
 export const userPrompt = (
   contextTexts: string,
@@ -145,7 +145,7 @@ export const userPrompt = (
 /**
  * Prepare query node system prompt
  * @description This function is used to get the prepare query system prompt from the configuration yaml by index or return a default prompt
- * @return {string}
+ * @return Promise{string}
  */
 export const prepareQueryPrompt = async (): Promise<string> => {
   const collection = await getPromptCollection();
@@ -164,7 +164,7 @@ export const prepareQueryPrompt = async (): Promise<string> => {
 /**
  * Prepare query node system prompt
  * @description This function is used to get the prepare query system prompt from the configuration yaml by index or return a default prompt
- * @return {string}
+ * @return Promise{string}
  */
 export const prepareSynthesisQueryPrompt = async (): Promise<string> => {
   const collection = await getPromptCollection();
@@ -183,7 +183,7 @@ export const prepareSynthesisQueryPrompt = async (): Promise<string> => {
 /**
  * Prepare query node system prompt
  * @description This function is used to get the prepare query system prompt from the configuration yaml by index or return a default prompt
- * @return {string}
+ * @return Promise{string}
  */
 export const interpretSynthesisResultsPrompt = async (): Promise<string> => {
   const collection = await getPromptCollection();
@@ -201,7 +201,7 @@ export const interpretSynthesisResultsPrompt = async (): Promise<string> => {
 /**
  * interpret search node system prompt
  * @description This function is used to get the interpret search system prompt from the configuration yaml by index or return a default prompt
- * @return {string}
+ * @return Promise{string}
  */
 export const interpretSearchPrompt = async (): Promise<string> => {
   const collection = await getPromptCollection();
@@ -219,7 +219,7 @@ export const interpretSearchPrompt = async (): Promise<string> => {
 /**
  * generate use case node system prompt
  * @description This function is used to get the prepare query system prompt from the configuration yaml by index
- * @return {string}
+ * @return Promise{string}
  * @param state
  */
 export const generateUseCasePrompt = async (
@@ -276,7 +276,7 @@ export const generateUseCasePrompt = async (
 /**
  * agent search node system prompt
  * @description This function is used to get the chatbot search system prompt from the configuration yaml by index or default prompt
- * @return {string}
+ * @return Promise{string}
  */
 export const agentSearchPrompt = async (): Promise<string> => {
   const defaultPrompt = `
@@ -302,7 +302,7 @@ export const agentSearchPrompt = async (): Promise<string> => {
  * Generate report prompt
  * @description This function is used to get the generate report prompt
  * @param index
- * @return {string}
+ * @return Promise{string}
  */
 export const generateReportPrompt = async (index: number): Promise<string> => {
   const defaultPrompt = `
@@ -332,7 +332,7 @@ export const generateReportPrompt = async (index: number): Promise<string> => {
 /**
  * validate query node system prompt
  * @description This function is used to get the validate query system prompt from the configuration yaml by index or return default prompt
- * @return {string}
+ * @return Promise{string}
  * @param state
  */
 export const validateQueryPrompt = (state: typeof GraphState.State): string => {
@@ -405,7 +405,7 @@ export const validateQueryPrompt = (state: typeof GraphState.State): string => {
 /**
  * summarize message node system prompt
  * @description This function is used to get the summarize message system prompt from the configuration yaml by index
- * @return {string}
+ * @return Promise{string}
  */
 export const summarizeMessagesPrompt = (): string => {
   //check if prompt exists in yaml or default
@@ -422,7 +422,7 @@ export const summarizeMessagesPrompt = (): string => {
 /**
  * Use case prompt
  * @description This function is used to get the prepare query system prompt from the configuration yaml by index or return a default prompt
- * @return {string}
+ * @return Promise{string}
  */
 export const useCasePrompt = async (): Promise<string> => {
   const collection = await getPromptCollection();

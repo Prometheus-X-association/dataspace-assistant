@@ -13,7 +13,6 @@ import {MongoService} from "../../services/mongo.services";
  * @param req
  * @param res
  * @param next
- * @return {Promise<Response>}
  */
 export const chat = async (req: Request, res: Response, next: NextFunction) => {
   const { message } = req.body;
