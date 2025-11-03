@@ -9,8 +9,9 @@ import fileUpload from "express-fileupload";
 import pdf from "pdf-parse";
 import pdf2md from "@opendocsg/pdf2md";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
-import { getReportCollection } from "../connections/mongodb.connections.loaders";
+import {getReportCollection, mongoConnections} from "../connections/mongodb.connections.loaders";
 import { Document as langChainDocument } from "@langchain/core/documents";
+import {MongoService} from "../../services/mongo.services";
 
 type ChunkType = {
   _id: string;
@@ -46,16 +47,33 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
    * @description This method is used to prepare the data from the COLLECTION
    * @return {Promise<number>}
    */
-  public async prepare(): Promise<number> {
+  public async prepare(preparePayload: {
+    sourceConnection?: string,
+    sourceCollection?: string,
+    summary?: string,
+  }): Promise<number> {
     try {
-      if (!this.collection.collectionName)
-        throw Error("collection not configured");
+      const { sourceConnection, sourceCollection, summary } = preparePayload;
 
-      const rawDocs = await this.collection.find().toArray();
+      if (!sourceConnection)
+        throw Error("sourceConnection not provided");
+
+
+      if (!sourceCollection)
+        throw Error("sourceCollection not provided");
+
+      const collection = await new MongoService().getCollection(
+          sourceConnection,
+          sourceCollection
+      );
+
+      const rawDocs = await collection?.find().toArray();
+
+      if(!rawDocs) throw Error("No document found in collection");
 
       for (let i = 0; i < rawDocs.length; i++) {
         const doc = rawDocs[i];
-        const text = buildSummary(doc);
+        const text = buildSummary(doc, summary);
 
         this.docs.push({
           _id: doc._id,
@@ -76,15 +94,28 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
    * Store the data
    * @description This method is used to store the data
    */
-  public async store() {
+  public async store(storePayload: {
+    destConnection?: string,
+    destCollection?: string,
+  }): Promise<void> {
     try {
-      if (!this.collection.collectionName)
-        throw Error("Collection not configured");
+
+      const { destConnection, destCollection, } = storePayload;
+
+      if (!destConnection)
+        throw Error("destConnection not provided");
+      if (!destCollection)
+        throw Error("destCollection not provided");
+
+      const collection = await new MongoService().getCollection(
+          destConnection,
+          destCollection
+      );
 
       const totalBatches = Math.ceil(this.docs.length / 100);
 
       Logger.debug({
-        message: `▶️ Import starting in collection ${this.collection.collectionName}...`,
+        message: `▶️ Import starting in collection ${collection.collectionName}...`,
       });
 
       const updateDocProgressBar = new ProgressBarHelpers(
@@ -120,7 +151,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
             },
           }),
         );
-        await this.collection.bulkWrite(bulkOps);
+        // await collection.bulkWrite(bulkOps);
 
         updateDocProgressBar.update();
       }
@@ -140,6 +171,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
   public async prepareFile(
     file: fileUpload.UploadedFile,
     metadata?: object | string,
+    summary?: string,
   ) {
     try {
       switch (file.mimetype) {
@@ -169,7 +201,7 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
               ...(metadata ? JSON.parse(metadata as string) : {}),
             };
 
-            const text = buildSummary(doc);
+            const text = buildSummary(doc, summary);
 
             // delete doublon in metadata
             this.chunks.push({

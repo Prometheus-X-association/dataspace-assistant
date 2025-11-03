@@ -36,7 +36,7 @@ describe("Store loaders", () => {
       { _id: 2, name: "b" },
     ];
     const loader = new MongoatlasStoresLoaders(fakeCollection(docs));
-    const count = await loader.prepare();
+    const count = await loader.prepare({});
     expect(count).to.equal(2);
   });
 
@@ -53,8 +53,8 @@ describe("Store loaders", () => {
       writes.push(ops);
     };
     const loader = new MongoatlasStoresLoaders(col);
-    await loader.prepare();
-    await loader.store();
+    await loader.prepare({});
+    await loader.store({});
     expect(writes.length).to.be.greaterThan(0);
   });
 

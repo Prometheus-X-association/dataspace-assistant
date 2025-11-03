@@ -1,8 +1,11 @@
 import { Collection, Document, MongoClient } from "mongodb";
 import { LoggersLibs as Logger } from "../../libs/loggers/loggers.libs";
 import { MongoDBSaver } from "@langchain/langgraph-checkpoint-mongodb";
+import {MongoConnections} from "../../configs/mongo";
 
 let client: MongoClient;
+
+export const mongoConnections = new MongoConnections();
 
 /**
  * @description This function is used to get the Mongodb connection
@@ -52,6 +55,15 @@ export async function initConnection(): Promise<{
       type: "vectorSearch",
     });
   }
+
+  mongoConnections.addConnection("source", {
+    uri: process.env.MONGODB_URI || "mongodb://localhost:27017",
+    dbName: process.env.DB || "source_db",
+  });
+  mongoConnections.addConnection("destination", {
+    uri: process.env.MONGO_DEST_URI || "mongodb://localhost:27017",
+    dbName: process.env.MONGO_DEST_DB || "dest_db",
+  });
 
   return { collection };
 }

@@ -67,6 +67,7 @@ export const createPrompt = async (
       prompt,
       description,
       tags,
+      updatedAt: new Date(),
     });
 
     return res.status(201).json({ newPrompt });

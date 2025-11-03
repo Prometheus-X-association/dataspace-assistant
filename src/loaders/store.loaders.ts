@@ -92,17 +92,28 @@ export abstract class StoreLoaders {
    * Prepare the data
    * @description This method is used to prepare the data
    * @abstract
+   * @param preparePayload
+   * @param preparePayload.sourceConnection
+   * @param preparePayload.sourceCollection
+   * @param preparePayload.summary
    * @return {Promise<number>}
    */
-  abstract prepare(): Promise<number>;
+  abstract prepare(preparePayload: {
+    sourceConnection: string
+    sourceCollection: string
+    summary: string
+  }): Promise<number>;
 
   /**
    * Store the data
    * @description This method is used to store the data
    * @abstract
+   * @param storePayload
+   * @param storePayload.destConnection
+   * @param storePayload.destCollection
    * @return {Promise<void>}
    */
-  abstract store(): Promise<void>;
+  abstract store(storePayload: {destConnection: string, destCollection: string}): Promise<void>;
 
   /**
    * Prepare a file
@@ -110,7 +121,7 @@ export abstract class StoreLoaders {
    * @abstract
    * @return {Promise<void>}
    */
-  abstract prepareFile(file: any, metadata?: object): Promise<void>;
+  abstract prepareFile(file: any, metadata?: object, summary?: string): Promise<void>;
 
   /**
    * Store a file

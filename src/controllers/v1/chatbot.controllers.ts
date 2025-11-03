@@ -1,20 +1,21 @@
-import { Request, Response } from "express";
+import {NextFunction, Request, Response} from "express";
 import { StoreSingletons } from "../../singletons/store.singletons";
 import { ModelSingletons } from "../../singletons/model.singletons";
 import "dotenv/config";
 import { LoggersLibs as Logger } from "../../libs/loggers/loggers.libs";
 import {Collection, UUID, Document as MongoDocument } from "mongodb";
-import {getOfferVectorCollection, getUseCasesCollection} from "../../loaders/connections/mongodb.connections.loaders";
 import {interpretSynthesisResultsPrompt, useCasePrompt} from "../../helpers/prompt.helpers";
+import {MongoService} from "../../services/mongo.services";
 
 /**
  * Chat route
  * @description This route is used to chat with the chatbot by using RAG or Agent
  * @param req
  * @param res
+ * @param next
  * @return {Promise<Response>}
  */
-export const chat = async (req: Request, res: Response): Promise<Response> => {
+export const chat = async (req: Request, res: Response, next: NextFunction) => {
   const { message } = req.body;
   let threadId = req.header("x-thread-id");
   const { result, type } = req.query;
@@ -31,11 +32,11 @@ export const chat = async (req: Request, res: Response): Promise<Response> => {
   if (isNaN(user)) user = 0;
 
   if (!message || typeof message !== "string") {
-    return res.status(400).json({ error: "message is required" });
+    res.status(400).json({ error: "message is required" });
   }
 
   const returnResponse = (response: string | undefined) => {
-    return res
+    res
       .status(200)
       .setHeader(
         "x-assistant-identifier",
@@ -57,12 +58,12 @@ export const chat = async (req: Request, res: Response): Promise<Response> => {
       });
   };
 
-  const useRAGAndReturnResponse = async (collection?: Collection<MongoDocument>, prompt?: string): Promise<Response> => {
+  const useRAGAndReturnResponse = async (collection?: Collection<MongoDocument>, prompt?: string) => {
     const response = await model.useRAG(message, system, user, threadId, collection, prompt);
-    return returnResponse(response);
+    returnResponse(response);
   };
 
-  const useAgentAndReturnResponse = async (): Promise<Response> => {
+  const useAgentAndReturnResponse = async () => {
     const response = await model.useAgent(
       message,
       system,
@@ -70,27 +71,32 @@ export const chat = async (req: Request, res: Response): Promise<Response> => {
       type,
       threadId,
     );
-    return returnResponse(response);
+    returnResponse(response);
   };
 
   try {
     switch (type) {
       case "rag":
-      case "synthesis-matching":
-        return await useRAGAndReturnResponse(await getOfferVectorCollection(), await interpretSynthesisResultsPrompt());
+      case "synthesis":
+        await useRAGAndReturnResponse(await new MongoService().getOfferVectorCollection(), await interpretSynthesisResultsPrompt());
+        break;
       case "usecase":
-        return await useRAGAndReturnResponse(await getUseCasesCollection(), await useCasePrompt());
+        await useRAGAndReturnResponse(await new MongoService().getUseCasesCollection(), await useCasePrompt());
+        break;
       case "agent":
       case "report":
-        return await useAgentAndReturnResponse();
+        await useAgentAndReturnResponse();
+        break;
       default:
-        return await useRAGAndReturnResponse();
+        await useRAGAndReturnResponse();
+        break;
     }
+    next();
   } catch (err) {
     Logger.error({
       message: `Error /chat`,
       error: err as ErrorConstructor | undefined,
     });
-    return res.status(500).json({ error: err });
+    res.status(500).json({ error: err });
   }
 };

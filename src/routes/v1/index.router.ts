@@ -28,6 +28,7 @@ import {
   getReports,
 } from "../../controllers/v1/report.controllers";
 import { getLogById } from "../../controllers/v1/log.controller";
+import {saveUserMessageMiddleware} from "../middlewares/message.middlewares";
 
 const API_PREFIX = "/v1";
 
@@ -102,7 +103,7 @@ export const loadRoutes = (app: Application) => {
    *         in: query
    *         required: true
    *         type: string
-   *         example: rag or agent
+   *         example: rag, synthesis, usecase, agent, report
    *       - name: user
    *         description: optional query params to select the user prompt used by the chatbot
    *         in: query
@@ -128,7 +129,7 @@ export const loadRoutes = (app: Application) => {
    *       '200':
    *         description: Successful response
    */
-  app.post(`${API_PREFIX}/chat`, chat);
+  app.post(`${API_PREFIX}/chat`, chat, saveUserMessageMiddleware);
 
   /**
    * @swagger
@@ -140,6 +141,31 @@ export const loadRoutes = (app: Application) => {
    *       - adminKey: []
    *     produces:
    *       - application/json
+   *     requestBody:
+   *      content:
+   *       application/json:
+   *         schema:
+   *           type: object
+   *           properties:
+   *             summary:
+   *               description: summary of each document to be embedded
+   *               type: string
+   *             sourceConnection:
+   *               description: source connection name
+   *               type: string
+   *               example: source
+   *             sourceCollection:
+   *               description: source collection name
+   *               type: string
+   *               example: offers
+   *             destConnection:
+   *               description: destination connection name
+   *               type: string
+   *               example: destination
+   *             destCollection:
+   *               description: destination collection name
+   *               type: string
+   *               example: offers_vector
    *     responses:
    *       '200':
    *         description: Successful response

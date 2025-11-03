@@ -28,13 +28,13 @@ export const normalizePricing = (pricing: string): string => {
 /**
  * @description build an optimized summary from a document using the configuration or returning the document stringifies by default
  * @param doc
+ * @param summary
  * @return string
  */
-export const buildSummary = (doc: object): string => {
-  //Get yaml configuration
-  const config = getAgentConfiguration();
+export const buildSummary = (doc: object, summary?: string): string => {
 
-  //Defined Handlebars Helper
+  const config = summary ?? getAgentConfiguration().summary;
+
   Handlebars.registerHelper("default", function (value, fallback) {
     return value || fallback;
   });
@@ -55,11 +55,8 @@ export const buildSummary = (doc: object): string => {
     return JSON.stringify(value || fallback, null, 2);
   });
 
-  //if the config don't contain a summary return the stringifies doc
-  if (config?.summary) {
-    return config?.summary
-      .map((template: string) => Handlebars.compile(template)(doc))
-      .join(" ");
+  if (config) {
+    return Handlebars.compile(config)(doc)
   } else {
     return JSON.stringify(doc);
   }

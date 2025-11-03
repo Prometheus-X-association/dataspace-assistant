@@ -11,17 +11,28 @@ import { LoggersLibs as Logger } from "../../libs/loggers/loggers.libs";
  */
 export const embedding = async (req: Request, res: Response): Promise<void> => {
   try {
+    const {
+      sourceConnection,
+      sourceCollection,
+      destConnection,
+      destCollection,
+      summary,
+    } = req.body;
+
     //Get the store Singleton
     const store = StoreSingletons.get();
 
     //prepare the collection by creating a summary of each document
-    const docs = await store.prepare();
+    const docs = await store.prepare({
+          sourceConnection,
+          sourceCollection,
+          summary,
+        });
 
-    //response
     res.status(200).json({ total_docs: docs });
 
     //embed the summary and store it in database
-    await store.store();
+    await store.store({destConnection, destCollection});
   } catch (err) {
     Logger.error({ message: "⛔ Embedding failed" });
     res.status(500).json({ message: `${err}` });
@@ -40,7 +51,7 @@ export const embeddingFile = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { metadata, collectionName } = req.body;
+    const { metadata, collectionName, summary } = req.body;
 
     //Get file from requests
     const files = req.files;
@@ -57,7 +68,7 @@ export const embeddingFile = async (
     const store = StoreSingletons.get();
 
     //prepare the collection by creating a summary of each document
-    const chunks = await store.prepareFile(file, metadata);
+    const chunks = await store.prepareFile(file, metadata, summary);
 
     //response
     res.status(200).json({ total_chunks: chunks });
