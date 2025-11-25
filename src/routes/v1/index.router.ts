@@ -27,8 +27,9 @@ import {
   getReportById,
   getReports,
 } from "../../controllers/v1/report.controllers";
-import { getLogById } from "../../controllers/v1/log.controller";
 import {saveUserMessageMiddleware} from "../middlewares/message.middlewares";
+import {getUserMessageById, getUserMessages} from "../../controllers/v1/usermessage.controllers";
+import {getLogById} from "../../controllers/v1/log.controllers";
 
 const API_PREFIX = "/v1";
 
@@ -431,6 +432,45 @@ export const loadRoutes = (app: Application) => {
    *         description: Successful response
    */
   app.get(`${API_PREFIX}/logs/:id`, jwtMiddlewares, getLogById);
+
+
+  /**
+   * @swagger
+   * /v1/usermessages/{id}:
+   *   get:
+   *     summary: Get a all user messages
+   *     tags: [User messages]
+   *     security:
+   *       - adminJwt: []
+   *     produces:
+   *       - application/json
+   *     responses:
+   *       '200':
+   *         description: Successful response
+   */
+  app.get(`${API_PREFIX}/usermessages`, jwtMiddlewares, getUserMessages);
+
+  /**
+   * @swagger
+   * /v1/usermessages/{id}:
+   *   get:
+   *     summary: Get a user message by id
+   *     tags: [User inputs]
+   *     security:
+   *       - adminJwt: []
+   *     parameters:
+   *       - name: id
+   *         description: user message id.
+   *         in: path
+   *         required: true
+   *         type: string
+   *     produces:
+   *       - application/json
+   *     responses:
+   *       '200':
+   *         description: Successful response
+   */
+  app.get(`${API_PREFIX}/usermessages/:id`, jwtMiddlewares, getUserMessageById);
 
   app.use(globalErrorHandlerMiddlewares);
 };

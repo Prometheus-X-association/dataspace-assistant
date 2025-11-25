@@ -3,7 +3,7 @@ import { LoggersLibs as Logger } from "../../libs/loggers/loggers.libs";
 import { MongoDBSaver } from "@langchain/langgraph-checkpoint-mongodb";
 import {MongoConnections} from "../../configs/mongo";
 
-let client: MongoClient;
+let client: MongoClient | null = null;
 
 export const mongoConnections = new MongoConnections();
 
@@ -15,7 +15,7 @@ export async function initConnection(): Promise<{
   collection: Collection<Document>;
 }> {
   //Get collection
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  client = await getMongodbConnection(process.env.MONGODB_URI || "");
 
   const collection = client
     .db(process.env.DB)
@@ -74,23 +74,38 @@ export async function initConnection(): Promise<{
  */
 export async function getMongodbConnection(uri: string): Promise<MongoClient> {
   if (client) {
-    return client;
+    try {
+      await client.db("admin").command({ ping: 1 });
+      return client;
+    } catch (error) {
+      Logger.warn({message: "Connexion inactive. Reconnecting..."});
+      client = null;
+    }
   }
 
-  client = new MongoClient(uri ?? "");
-  await client
-    .connect()
-    .then(() => Logger.log({ message: "✅ Mongodb connecté !" }))
-    .catch(() => Logger.error.bind(console, "MongoDB connection error: "));
+  if (!uri) throw new Error("MongoDB URI missing");
 
-  return client;
+  client = new MongoClient(uri ?? "");
+
+  try {
+    await client.connect();
+    await client.db("admin").command({ ping: 1 }); // Vérifie la connexion
+    Logger.log({ message: "✅ MongoDB connected"});
+    return client;
+  } catch (error) {
+    Logger.error({ message: "❌ MongoDB connection failed" });
+    client = null;
+    throw new Error("Unable to connect to MongoDB");
+  }
 }
 
 /**
  * return chat_history collection
  */
 export async function getChatHistoryCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return client.db(process.env.DB).collection("chat_history");
 }
 
@@ -98,7 +113,9 @@ export async function getChatHistoryCollection(): Promise<Collection> {
  * return MongoDBSaver
  */
 export async function getMongodbSaver(): Promise<MongoDBSaver> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return new MongoDBSaver({
     client,
     dbName: process.env.DB,
@@ -109,7 +126,9 @@ export async function getMongodbSaver(): Promise<MongoDBSaver> {
  * return MongoDBSaver
  */
 export async function getReportCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return client.db(process.env.DB).collection("reports");
 }
 
@@ -117,7 +136,9 @@ export async function getReportCollection(): Promise<Collection> {
  * return file_vector collection
  */
 export async function getFileVectorCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return client.db(process.env.DB).collection("file_vector");
 }
 
@@ -125,7 +146,9 @@ export async function getFileVectorCollection(): Promise<Collection> {
  * return knowledge_vector collection
  */
 export async function getKnowledgeVectorCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return client.db(process.env.DB).collection("knowledge_vector");
 }
 
@@ -133,7 +156,9 @@ export async function getKnowledgeVectorCollection(): Promise<Collection> {
  * return building_blocks_vector collection
  */
 export async function getBuildingBlockCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return client.db(process.env.DB).collection("building_blocks_vector");
 }
 
@@ -141,7 +166,9 @@ export async function getBuildingBlockCollection(): Promise<Collection> {
  * return building_blocks_summary collection
  */
 export async function getBuildingBlockSummaryCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return client.db(process.env.DB).collection("building_blocks_summary");
 }
 
@@ -149,7 +176,9 @@ export async function getBuildingBlockSummaryCollection(): Promise<Collection> {
  * return offers_vector collection
  */
 export async function getOfferVectorCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return client.db(process.env.DB).collection("offers_vector");
 }
 
@@ -157,7 +186,9 @@ export async function getOfferVectorCollection(): Promise<Collection> {
  * return onboarding_vector collection
  */
 export async function getOnboardingVectorCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return client.db(process.env.DB).collection("onboarding_vector");
 }
 
@@ -165,7 +196,9 @@ export async function getOnboardingVectorCollection(): Promise<Collection> {
  * return prompts collection
  */
 export async function getPromptCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return client.db(process.env.DB || "").collection("prompts");
 }
 
@@ -173,7 +206,9 @@ export async function getPromptCollection(): Promise<Collection> {
  * return admin collection
  */
 export async function getAdminCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return client.db(process.env.DB || "").collection("admin");
 }
 
@@ -181,7 +216,9 @@ export async function getAdminCollection(): Promise<Collection> {
  * return report_logs collection
  */
 export async function getReportLogsCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return client.db(process.env.DB || "").collection("report_logs");
 }
 
@@ -189,7 +226,9 @@ export async function getReportLogsCollection(): Promise<Collection> {
  * return visionstrust_vector collection
  */
 export async function getVisionstrustVectorCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return client.db(process.env.DB).collection("visionstrust_vector");
 }
 
@@ -197,6 +236,18 @@ export async function getVisionstrustVectorCollection(): Promise<Collection> {
  * return use_cases_vector collection
  */
 export async function getUseCasesCollection(): Promise<Collection> {
-  const client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
   return client.db(process.env.DB).collection("use_cases_vector");
+}
+
+/**
+ * return use_cases_vector collection
+ */
+export async function getUserMessagesCollection(): Promise<Collection> {
+  if(!client){
+    client = await getMongodbConnection(process.env.MONGODB_URI || "");
+  }
+  return client.db(process.env.DB).collection("user_messages");
 }
