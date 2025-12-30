@@ -26,9 +26,9 @@ Search Agent:
 - **RAG-Based Retrieval**: Uses MongoDB vector search to match user queries with relevant offers
 - **Offer Embedding**: Embeds offer metadata (title, description, keywords, sector) for semantic search
 - **Query Understanding**: Interprets natural language queries to extract search intent
-- **Bulk Import**: Supports CSV import for offer catalogue management
 - **Relevance Ranking**: Returns offers ranked by semantic similarity to user query
 - **Multi-Sector Support**: Discovers offers across different dataspace sectors (skills, mobility, etc.)
+- **Bulk Import**: Supports CSV import for offer catalogue management
 
 ### Technical usage scenarios
 
@@ -47,12 +47,6 @@ Search Agent:
 - Search Agent performs semantic search across federated catalogue
 - Returns ranked list of relevant offers with metadata (provider, sector, format)
 - User can explore offer details and access endpoints
-
-**Scenario 4: Cross-Sector Offer Matching**
-- User needs "mobility data for AI training"
-- Search Agent queries offers across mobility, skills, and other sectors
-- Synthesizes results showing complementary datasets and services
-- Provides integration guidance for selected offers
 
 ## Requirements
 
@@ -86,7 +80,7 @@ Search Agent:
 
 ### Direct Integrations with Other BBs
 
-N/A
+**Integration with the Prometheus-X Catalogue:** The Dataspace Assistant should be able to search for offers, projects, participants and resources within catalogues through a standardized API known by the Assistant.
 
 ### Integration with the Data Space Connector
 
