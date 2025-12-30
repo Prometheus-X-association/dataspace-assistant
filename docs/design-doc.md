@@ -13,6 +13,7 @@ Both are LLM Model agnostic and implement a LangChain / LangGraph workflow along
 ### Features/main functionalities
 
 Report Agent:
+
 - **AI-Powered Report Generation**: Generates comprehensive dataspace reports tailored to organization needs
 - **Contextual Understanding**: Analyzes user's organization, data products, services, and ongoing projects
 - **Dataspace Knowledge Base**: Leverages RAG (Retrieval Augmented Generation) with MongoDB vector search for domain-specific knowledge
@@ -22,6 +23,7 @@ Report Agent:
 - **Web Research**: Augments context with real-time web search for AI/data project information
 
 Search Agent:
+
 - **Federated Catalogue Search**: Searches across dataspace offers from multiple sectors using semantic matching
 - **RAG-Based Retrieval**: Uses MongoDB vector search to match user queries with relevant offers
 - **Offer Embedding**: Embeds offer metadata (title, description, keywords, sector) for semantic search
@@ -33,16 +35,19 @@ Search Agent:
 ### Technical usage scenarios
 
 **Scenario 1: New Organization Onboarding**
+
 - Organization wants to understand how dataspace can benefit their operations
 - User provides details about their data products and AI projects
 - Agent generates customized report with relevant building blocks and use cases
 
 **Scenario 2: Project Feasibility Analysis**
+
 - Organization planning a data-sharing initiative
 - Agent searches for similar dataspace offers and provides recommendations
 - Generates report on applicable dataspace standards and connectors
 
 **Scenario 3: Dataspace Offer Discovery**
+
 - User searches for "machine learning datasets in healthcare sector"
 - Search Agent performs semantic search across federated catalogue
 - Returns ranked list of relevant offers with metadata (provider, sector, format)
@@ -53,6 +58,7 @@ Search Agent:
 **Functional requirements:**
 
 **Report Agent**:
+
 - **FR01**: The agent MUST accept user input describing their organization, data products, services, and projects
 - **FR02**: The agent MUST retrieve relevant dataspace knowledge from a vector database using semantic search
 - **FR03**: The agent MUST generate organization-specific dataspace use cases based on user context
@@ -67,6 +73,7 @@ Search Agent:
 - **FR08**: The agent MUST handle errors gracefully and provide fallback responses
 
 **Search Agent**:
+
 - **FR09**: The agent MUST accept natural language queries for dataspace offers
 - **FR10**: The agent MUST perform semantic search across a federated catalogue of offers
 - **FR11**: The agent MUST support bulk import of offers via CSV with automatic embedding
@@ -109,6 +116,7 @@ N/A - Dataspace Agents are a new layer.
 **Report Agent:**
 
 **Input Data:**
+
 - User messages describing:
   - Organization profile and industry
   - Data products and services offered
@@ -117,6 +125,7 @@ N/A - Dataspace Agents are a new layer.
   - Desired dataspace capabilities
 
 **Output Data:**
+
 - Structured dataspace report (Markdown format) containing:
   - Executive summary of dataspace relevance
   - Applicable dataspace building blocks
@@ -128,6 +137,7 @@ N/A - Dataspace Agents are a new layer.
 **Search Agent:**
 
 **Input Data:**
+
 - Natural language search queries (e.g., "healthcare datasets for ML training")
 - Optional filters:
   - Sector (skills, mobility, healthcare, etc.)
@@ -135,6 +145,7 @@ N/A - Dataspace Agents are a new layer.
   - Keywords/tags
 
 **Output Data:**
+
 - Ranked list of relevant offers with:
   - Offer ID, title, and description
   - Provider/publisher information
@@ -149,29 +160,29 @@ graph TB
         reportAgent[Report Agent Runtime<br/>Node.js/TS<br/>LangChain + LangGraph]
         searchAgent[Search Agent Runtime<br/>Node.js/TS<br/>LangChain + LangGraph]
     end
-    
+
     subgraph "External Services"
         llm[LLM Provider<br/>Mistral AI<br/>Embedding + Generation]
         websearch[Web Search Tool<br/>Tavily API]
     end
-    
+
     subgraph "Data Storage"
         knowledgeDB[(Knowledge Base<br/>MongoDB Atlas<br/>Dataspace Concepts)]
         offerDB[(Offer Catalogue<br/>MongoDB Atlas<br/>Embedded Offers)]
     end
-    
+
     user[User] -->|Report Query| reportAgent
     user <-->|Search Query / Results| searchAgent
-    
+
     reportAgent -->|RAG Query| knowledgeDB
     searchAgent -->|Embed Offers| llm
     reportAgent -->|Generate Report| llm
     reportAgent -->|Search Context| websearch
     reportAgent -->|Get Offers| searchAgent
-    
+
     searchAgent -->|Vector Search| offerDB
     searchAgent -->|Results| reportAgent
-    
+
     llm -->|Vectors| offerDB
 ```
 
@@ -248,33 +259,39 @@ sequenceDiagram
 ## Configuration and deployment settings
 
 ### Prerequisites
+
 - Node.js 18+ and npm/pnpm
 - MongoDB Atlas account with Atlas Search enabled
 - Mistral AI API key (or other LLM provider)
 - Tavily API key (or alternative web search provider)
 
 ### Deployment Options
+
 - **Docker**: Use provided Dockerfile for containerized deployment
 - **Cloud**: Deploy to any Compute Instance using the source code
 
 ### Error Scenarios
 
 #### LLM Errors
+
 - **Rate Limiting**: Implement exponential backoff and retry logic
 - **API Failures**: Fallback to cached responses or degraded functionality
 - **Token Limits**: Chunk long inputs and summarize context
 
 #### Database Errors
+
 - **Connection Failures**: Retry with exponential backoff, queue requests
 - **Search Index Unavailable**: Return basic keyword search results
 - **Vector Search Timeout**: Return partial results with warning
 
 #### Integration Errors
+
 - **Web Search Unavailable**: Skip web augmentation, proceed with knowledge base only
 - **Dataspace Search Agent Down**: Generate report without offer recommendations
 - **Network Timeouts**: Implement circuit breaker pattern
 
 #### Uncontrolled Third Party Errors
+
 - Log errors for monitoring and alerting
 - Return user-friendly error messages
 - Provide graceful degradation of service
@@ -283,20 +300,62 @@ sequenceDiagram
 
 ### Core Dependencies
 
-| Component | Version | License | Purpose |
-|-----------|---------|---------|---------|
-| LangChain | ^0.1.x | MIT | Agent orchestration framework |
-| LangGraph | ^0.1.x | MIT | Workflow state management |
-| Mistral AI SDK | Latest | Apache 2.0 | LLM provider integration |
-| MongoDB Node Driver | ^6.x | Apache 2.0 | Database connectivity |
-| Tavily SDK | Latest | MIT | Web search functionality |
-| TypeScript | ^5.x | Apache 2.0 | Type-safe development |
-| Node.js | 18+ | MIT | Runtime environment |
+| Component           | Version | License    | Purpose                       |
+| ------------------- | ------- | ---------- | ----------------------------- |
+| LangChain           | ^0.1.x  | MIT        | Agent orchestration framework |
+| LangGraph           | ^0.1.x  | MIT        | Workflow state management     |
+| Mistral AI SDK      | Latest  | Apache 2.0 | LLM provider integration      |
+| MongoDB Node Driver | ^6.x    | Apache 2.0 | Database connectivity         |
+| Tavily SDK          | Latest  | MIT        | Web search functionality      |
+| TypeScript          | ^5.x    | Apache 2.0 | Type-safe development         |
+| Node.js             | 18+     | MIT        | Runtime environment           |
 
 ### License Compliance
+
 - All dependencies use permissive open-source licenses (MIT, Apache 2.0)
 - No GPL or copyleft licenses that would require source disclosure
 - Commercial use permitted for all components
+
+## Interoperability & Compatibility Matching
+
+### Compatibility Matrix for Efficient Matching
+
+To enable efficient and meaningful matchmaking between dataspace offers and requests, the Dataspace Assistant should identify and compare key dimensions of compatibility. The following matrix outlines the main aspects to be considered:
+
+| Dimension | Example Values / Notes | Matching Considerations |
+| --- | --- | --- |
+| Standards Compliance | IDS, GAIA-X, DSSC, custom APIs | Are standards compatible or mappable? |
+| Data Formats | JSON, CSV, XML, Parquet, proprietary | Is data format interoperable? |
+| Business Models | Subscription, pay-per-use, freemium, open data | Are business models compatible? |
+| Pricing Models | Fixed, tiered, usage-based, free | Can pricing be aligned or negotiated? |
+| Access Protocols | REST, GraphQL, SFTP, custom | Are protocols supported on both sides? |
+| Licensing | Open, commercial, restricted, custom | Are licenses compatible? |
+| Sector/Domain | Healthcare, Mobility, Skills, Energy | Is sector/domain relevant? |
+| Language/Localization | EN, FR, DE, multi-language | Is localization a barrier? |
+| Data Quality/Trust | Certified, self-declared, unknown | Is trust level sufficient? |
+| Update Frequency | Real-time, daily, monthly, static | Is update cadence compatible? |
+| Contact/Support | Named contact, generic support, none | Is there a clear contact point? |
+
+The agent should use this matrix to:
+
+- Identify and highlight compatibility and incompatibility between offers and requests
+- Provide a compatibility score or qualitative assessment
+- Suggest possible mitigations for mismatches (e.g., data transformation, negotiation)
+
+### Requirements for Contact & Information Extraction
+
+To facilitate successful matchmaking and follow-up, the agent CAN:
+
+- **Extract and present contact information**: Use LLM-based analysis to extract contact details (name, email, phone, organization) from offer descriptions and metadata.
+- **Leverage structured and unstructured data**: Combine explicit contact fields with information inferred from free-text descriptions.
+- **Lookup and enrich contact data**: Where contact info is missing or incomplete, the agent SHOULD attempt to:
+  - Search external sources (web, company directories, LinkedIn, etc.)
+  - Use APIs or plugins to fetch additional contact details
+  - Suggest next steps for contacting the provider (e.g., via platform messaging)
+- **Present actionable contact options**: Clearly display how to reach the person in charge of the offer, including fallback options if direct contact is unavailable.
+
+These requirements ensure that users can not only discover compatible offers, but also efficiently initiate collaboration or negotiation with the relevant parties.
+
 
 ## Test specification
 
@@ -305,12 +364,14 @@ sequenceDiagram
 #### Unit Tests
 
 **Report Agent:**
+
 - **Knowledge Base Retrieval**: Verify vector search returns relevant documents
 - **LLM Integration**: Mock LLM responses and validate prompt construction
 - **Web Search Tool**: Test search query formatting and result parsing
 - **Report Generation**: Validate report structure and required sections
 
 **Search Agent:**
+
 - **Offer Embedding**: Verify CSV import and embedding generation
 - **Vector Search**: Test semantic similarity ranking of offers
 - **Query Understanding**: Validate natural language query processing
@@ -319,12 +380,14 @@ sequenceDiagram
 #### Integration Tests
 
 **Report Agent:**
+
 - **End-to-End Flow**: Test complete report generation from user input to output
 - **MongoDB Connection**: Verify database connectivity and query execution
 - **Search Agent Integration**: Test offer discovery workflow
 - **Error Handling**: Simulate failures in each component
 
 **Search Agent:**
+
 - **Bulk Import**: Test CSV upload and batch embedding process
 - **Cross-Agent Communication**: Test Report Agent → Search Agent queries
 - **Error Handling**: Test graceful degradation when offers unavailable
@@ -332,22 +395,26 @@ sequenceDiagram
 #### Performance Tests
 
 **Report Agent:**
+
 - **Response Time**: Report generation should complete within 60 seconds
 - **Concurrent Requests**: Support at least 10 concurrent report generations
 - **Vector Search**: Query response time < 500ms for 95th percentile
 
 **Search Agent:**
+
 - **Search Latency**: Offer search should complete within 2 seconds
 - **Bulk Import**: Should process 1000+ offers in < 5 minutes
 - **Concurrent Searches**: Support at least 50 concurrent search queries
 - **Vector Search**: Query response time < 300ms for 95th percentile
 
 #### Test Coverage Goals
+
 - Minimum 80% code coverage
 - All critical paths tested
 - Error scenarios covered
 
 ### Test Data
+
 - Sample organization profiles (5-10 different industries)
 - Mock knowledge base with 10+ dataspace concepts
 - Sample offer catalogue with 100+ offers across multiple sectors (skills, mobility, healthcare)
@@ -356,6 +423,7 @@ sequenceDiagram
 ### Partnerships & Roles
 
 **Visions**:
+
 - Agent development and implementation
 - LangChain/LangGraph workflow design
 - MongoDB integration and vector search optimization
@@ -366,17 +434,20 @@ sequenceDiagram
 **Primary Use Cases**:
 
 **Report Agent:**
+
 1. **Onboarding Assistant**: Help new organizations understand dataspace benefits and identify relevant services
 2. **Education Platform**: Provide contextual information about dataspace concepts and building blocks
 3. **Integration Advisor**: Recommend specific dataspace connectors and protocols for user scenarios
 4. **Feasibility Analysis**: Generate reports on dataspace adoption opportunities for specific projects
 
 **Search Agent:**
+
 1. **Offer Discovery**: Enable users to find dataspace offers using natural language queries
 2. **Cross-Sector Search**: Discover complementary datasets and services across different sectors
 3. **Matchmaking**: Connect data consumers with relevant data providers in the dataspace
 
 **Target Users**:
+
 - Data space coordinators and administrators
 - Business analysts evaluating dataspace adoption
 - Technical architects planning dataspace integration
@@ -385,6 +456,7 @@ sequenceDiagram
 - Data providers wanting to understand demand for their offers
 
 **Deployment Scenarios**:
+
 - Embedded in dataspace portals and marketplaces (both agents)
 - Standalone chatbot interface for dataspace consultation (Report Agent)
 - Search API service for catalogue discovery (Search Agent)
@@ -392,6 +464,7 @@ sequenceDiagram
 - Report generation service for business intelligence (Report Agent)
 
 **Value Proposition**:
+
 - **Report Agent**: Reduces time to understand dataspace relevance (from hours to minutes), provides personalized recommendations, bridges gap between technical specs and business needs
 - **Search Agent**: Enables semantic discovery of offers, reduces search time from browsing to instant results, improves offer visibility across federated catalogues
 - **Combined**: Accelerates dataspace adoption through guided discovery and intelligent matchmaking
