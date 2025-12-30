@@ -64,7 +64,6 @@ export class QdrantStoresLoaders extends StoreLoaders {
 
       Logger.debug({ message: "▶️ Import starting..." });
 
-      // Barre de progression
       const updateDocProgressBar = new ProgressBarHelpers(
         "Update Qdrant Embedding",
         totalBatches,
@@ -73,7 +72,6 @@ export class QdrantStoresLoaders extends StoreLoaders {
       for (let i = 0; i < this.docs.length; i += BATCH_SIZE) {
         const batch = this.docs.slice(i, i + BATCH_SIZE);
 
-        // embedding
         const embeddedDocs = await Promise.all(
           batch.map(
             async (doc: { pageContent: string; metadata: object | string }) => {
@@ -87,7 +85,6 @@ export class QdrantStoresLoaders extends StoreLoaders {
           ),
         );
 
-        //To Qdrant
         await QdrantVectorStore.fromDocuments(
           embeddedDocs,
           embeddings.getEmbeddingsInterface(),

@@ -1,6 +1,5 @@
 import { Application, Request, Response } from "express";
 
-// Routes
 import { globalErrorHandlerMiddlewares } from "../middlewares/global-error-handler.middlewares";
 import swaggerJSDoc from "swagger-jsdoc";
 import { OpenAPIOption } from "../../configs/openapi.configs";
@@ -60,7 +59,6 @@ const API_PREFIX = "/v1";
  *   description: Chat Routes
  */
 
-// Setup Swagger JSDoc
 const specs = swaggerJSDoc(OpenAPIOption);
 
 /**

@@ -7,11 +7,10 @@ import { ToolNode } from "@langchain/langgraph/prebuilt";
 import { GraphState } from "./configuration.loaders";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import {
-    getBuildingBlockCollection, getBuildingBlockSummaryCollection,
+    getBuildingBlockSummaryCollection,
     getFileVectorCollection,
     getKnowledgeVectorCollection,
-    getOfferVectorCollection,
-    getVisionstrustVectorCollection,
+    getOfferVectorCollection, getProductVectorCollection,
 } from "./connections/mongodb.connections.loaders";
 
 /**
@@ -29,7 +28,6 @@ const webSearchTool = new TavilySearch({
  */
 const offersSearchAgentTool = tool(
   async (args) => {
-    // fetch chat from synthesis agent
     const resp = await fetch(process.env.SYNTHESIS_OFFER_URL!, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -37,7 +35,6 @@ const offersSearchAgentTool = tool(
     });
     const data = await resp.json();
 
-    // return string body (agent expects strings)
     return typeof data === "string" ? data : JSON.stringify(data);
   },
   {
@@ -72,10 +69,7 @@ const searchBlueprintsTool = tool(
 const searchBuildingBlockTool = tool(
   async (input) => {
     const store = StoreSingletons.get();
-      // return await store.getRetrieverResult(
-      //     input as unknown as string,
-      //     await getBuildingBlockCollection(),
-      // );
+
     return await store.getCollectionDocuments(
       await getBuildingBlockSummaryCollection(),
     );
@@ -109,17 +103,17 @@ const knowledgeTool = tool(
 );
 
 /**
- * Visionstrust product details tool
+ * product details tool
  */
-const VisionstrustTool = tool(
+const productTool = tool(
   async (input) => {
     const store = StoreSingletons.get();
     return await store.getCollectionDocuments(
-      await getVisionstrustVectorCollection(),
+      await getProductVectorCollection(),
     );
   },
   {
-    name: "search_visionstrust",
+    name: "search_product",
     description: "Search MongoDB by exact text match",
     schema: z
       .string()
@@ -236,5 +230,5 @@ export {
   onboardingSearchTool,
   searchBuildingBlockTool,
   knowledgeTool,
-  VisionstrustTool
+  productTool
 };

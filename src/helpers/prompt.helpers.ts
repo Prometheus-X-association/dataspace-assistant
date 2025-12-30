@@ -11,12 +11,10 @@ import { getPromptCollection } from "../loaders/connections/mongodb.connections.
  * @return Promise{string}
  */
 export const systemPrompt = (index: number): string => {
-  //define register to add the stringifies schema into the system prompt
   Handlebars.registerHelper("schema", (value: string, fallback: string) => {
     return value || fallback;
   });
 
-  //map the system prompt with the schema
   const prompts = getAgentConfiguration()?.systemPrompt.map(
     (template: string) =>
       Handlebars.compile(template)({
@@ -24,7 +22,6 @@ export const systemPrompt = (index: number): string => {
       }),
   );
 
-  //return prompt index 0 if prompt don't exists
   return index <= prompts.length - 1 ? prompts[index] : prompts[0];
 };
 
@@ -81,12 +78,10 @@ export const synthesisAgentPrompt = (index: number): string => {
     getAgentConfiguration()?.synthesisAgentPrompt &&
     getAgentConfiguration()?.synthesisAgentPrompt.length > 0
   ) {
-    //define register to add the stringifies schema into the system prompt
     Handlebars.registerHelper("schema", (value: string, fallback: string) => {
       return value || fallback;
     });
 
-    //map the system prompt with the schema
     const prompts = getAgentConfiguration()?.synthesisAgentPrompt.map(
       (template: string) =>
         Handlebars.compile(template)({
@@ -94,7 +89,6 @@ export const synthesisAgentPrompt = (index: number): string => {
         }),
     );
 
-    //return prompt index 0 if prompt don't exists
     return index <= prompts.length - 1 ? prompts[index] : prompts[0];
   } else {
     return `
@@ -133,12 +127,10 @@ export const userPrompt = (
   message: string,
   index: number,
 ): string => {
-  //map the user prompt with contextTexts and message
   const prompts = getAgentConfiguration()?.userPrompt.map((template: string) =>
     Handlebars.compile(template)({ contextTexts, message }),
   );
 
-  //return prompt index 0 if prompt don't exists
   return index <= prompts.length - 1 ? prompts[index] : prompts[0];
 };
 
@@ -315,12 +307,10 @@ export const generateReportPrompt = async (index: number): Promise<string> => {
   const generateReport = await collection.findOne({ type: "generateReport" });
 
   if (generateReport?.prompt) {
-    //define register to add the stringifies schema into the system prompt
     Handlebars.registerHelper("schema", (value: string, fallback: string) => {
       return value || fallback;
     });
 
-    //map the system prompt with the schema
     return Handlebars.compile(generateReport?.prompt)({
       schema: zodSchemaToDoc(modelSchema),
     });
@@ -388,7 +378,6 @@ export const validateQueryPrompt = (state: typeof GraphState.State): string => {
           }
         `;
 
-  //check if prompt exists in yaml or default
   if (
     getAgentConfiguration()?.validateQueryPrompt &&
     getAgentConfiguration()?.validateQueryPrompt.length > 0
@@ -408,7 +397,6 @@ export const validateQueryPrompt = (state: typeof GraphState.State): string => {
  * @return Promise{string}
  */
 export const summarizeMessagesPrompt = (): string => {
-  //check if prompt exists in yaml or default
   if (
     getAgentConfiguration()?.summarizeMessagesPrompt &&
     getAgentConfiguration()?.summarizeMessagesPrompt.length > 0

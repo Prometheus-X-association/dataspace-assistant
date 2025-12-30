@@ -77,13 +77,11 @@ export class OllamaModelsLoaders extends ModelLoaders {
         try {
             if (!this.memory) throw Error("memory not set up.");
 
-            //use chain with model and memory
             const chain = new ConversationChain({
                 llm: this.model,
                 memory: this.memory,
             });
 
-            //response
             const response = await chain.call({ input: message });
 
             Logger.info({ message: `💬 Message Answered using memory.` });
@@ -110,10 +108,8 @@ export class OllamaModelsLoaders extends ModelLoaders {
         threadId?: string,
     ): Promise<string> {
         try {
-            //get tops docs results from retriever
             const contextTexts = await this.store.getRetrieverResult(message);
 
-            //memory
             if (threadId) {
                 const chatHistory = new MongoDBChatMessageHistory({
                     collection: await getChatHistoryCollection(),
@@ -132,7 +128,6 @@ export class OllamaModelsLoaders extends ModelLoaders {
                 );
             }
 
-            //give system prompt + human message with context and message to LLM
             return await this.invoke([
                 new SystemMessage(systemPrompt(system)),
                 new HumanMessage(userPrompt(contextTexts, message, user)),
@@ -192,7 +187,6 @@ export class OllamaModelsLoaders extends ModelLoaders {
 
             const tools = [retrieveTool, similarityTool];
 
-            // We can extract the state typing via `GraphState.State`
             const toolNode = new ToolNode<typeof GraphState.State>(tools);
 
             const m = this.model.bindTools(tools);
@@ -216,11 +210,9 @@ export class OllamaModelsLoaders extends ModelLoaders {
             function shouldContinue(state: typeof GraphState.State) {
                 const messages = state.messages;
                 const lastMessage = messages[messages.length - 1] as AIMessage;
-                // If the LLM makes a tool call, then we route to the "tools" node
                 if (lastMessage.tool_calls?.length) {
                     return "tools";
                 }
-                // Otherwise, we stop (reply to the user)
                 return "__end__";
             }
 

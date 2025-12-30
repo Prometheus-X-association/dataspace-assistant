@@ -6,7 +6,6 @@ import { Annotation } from "@langchain/langgraph";
 export const GraphState = Annotation.Root({
   messages: Annotation<any[]>({
     reducer: (existing = [], incoming) => {
-      // allow RemoveMessage
       const removeIds = incoming
         .filter((m) => m?.constructor?.name === "RemoveMessage")
         .map((m) => m.id);
@@ -17,7 +16,6 @@ export const GraphState = Annotation.Root({
         (m) => m?.constructor?.name !== "RemoveMessage",
       );
 
-      // don't allow duplicate
       const existingIds = new Set(newState.map((m) => m.id));
       const filtered = newMessages.filter((m) => !existingIds.has(m.id));
 

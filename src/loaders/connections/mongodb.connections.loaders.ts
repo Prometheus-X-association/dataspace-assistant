@@ -1,4 +1,4 @@
-import { Collection, Document, MongoClient } from "mongodb";
+import { Collection, MongoClient } from "mongodb";
 import { LoggersLibs as Logger } from "../../libs/loggers/loggers.libs";
 import { MongoDBSaver } from "@langchain/langgraph-checkpoint-mongodb";
 import {MongoConnections} from "../../configs/mongo";
@@ -6,67 +6,6 @@ import {MongoConnections} from "../../configs/mongo";
 let client: MongoClient | null = null;
 
 export const mongoConnections = new MongoConnections();
-
-/**
- * @description This function is used to get the Mongodb connection
- * @return {Promise<{collection: Collection<Document>, vectorCollection: Collection<Document>}>}
- */
-export async function initConnection(): Promise<{
-  collection: Collection<Document>;
-}> {
-  //Get collection
-  client = await getMongodbConnection(process.env.MONGODB_URI || "");
-
-  const collection = client
-    .db(process.env.DB)
-    .collection(process.env.COLLECTION!);
-
-  const collections = await client
-    .db(process.env.DB)
-    .listCollections()
-    .toArray();
-  const collectionsName = collections.map((el) => el.name);
-
-  //Create vector collection if this does not exist
-  if (!collectionsName.includes(process.env.COLLECTION!)) {
-    await client.db(process.env.DB).createCollection(process.env.COLLECTION!);
-  }
-
-  //Get search indexes name
-  const searchIndexes = await collection.listSearchIndexes().toArray();
-  const searchIndexesName = searchIndexes.map((el) => el.name);
-
-  //create search indexes named embedding if it doesn't exist
-  if (
-    !searchIndexesName.includes(process.env.EMBEDDING_INDEX_NAME || "embedding")
-  ) {
-    await collection.createSearchIndex({
-      name: process.env.EMBEDDING_INDEX_NAME || "embedding",
-      definition: {
-        fields: [
-          {
-            type: process.env.EMBEDDING_TYPE || "vector",
-            numDimensions: parseInt(process.env.EMBEDDING_DIMENSIONS || "1024"),
-            path: "embedding",
-            similarity: process.env.EMBEDDING_SIMILARITY || "cosine",
-          },
-        ],
-      },
-      type: "vectorSearch",
-    });
-  }
-
-  mongoConnections.addConnection("source", {
-    uri: process.env.MONGODB_URI || "mongodb://localhost:27017",
-    dbName: process.env.DB || "source_db",
-  });
-  mongoConnections.addConnection("destination", {
-    uri: process.env.MONGO_DEST_URI || "mongodb://localhost:27017",
-    dbName: process.env.MONGO_DEST_DB || "dest_db",
-  });
-
-  return { collection };
-}
 
 /**
  * return client
@@ -89,7 +28,7 @@ export async function getMongodbConnection(uri: string): Promise<MongoClient> {
 
   try {
     await client.connect();
-    await client.db("admin").command({ ping: 1 }); // Vérifie la connexion
+    await client.db("admin").command({ ping: 1 });
     Logger.log({ message: "✅ MongoDB connected"});
     return client;
   } catch (error) {
@@ -223,13 +162,13 @@ export async function getReportLogsCollection(): Promise<Collection> {
 }
 
 /**
- * return visionstrust_vector collection
+ * return product_vector collection
  */
-export async function getVisionstrustVectorCollection(): Promise<Collection> {
+export async function getProductVectorCollection(): Promise<Collection> {
   if(!client){
     client = await getMongodbConnection(process.env.MONGODB_URI || "");
   }
-  return client.db(process.env.DB).collection("visionstrust_vector");
+  return client.db(process.env.DB).collection("product_vector");
 }
 
 /**

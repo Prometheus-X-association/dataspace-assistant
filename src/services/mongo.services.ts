@@ -30,7 +30,6 @@ export class MongoService {
      * @return {Promise<{collection: Collection<MongodbDocument>, vectorCollection: Collection<MongodbDocument>}>}
      */
     async initConnection(): Promise<void> {
-        //Get collection
         const client = await this.getClient("source");
 
         const collection = client
@@ -43,16 +42,13 @@ export class MongoService {
             .toArray();
         const collectionsName = collections.map((el) => el.name);
 
-        //Create vector collection if this does not exist
         if (!collectionsName.includes(process.env.COLLECTION!)) {
             await client.db(process.env.DB).createCollection(process.env.COLLECTION!);
         }
 
-        //Get search indexes name
         const searchIndexes = await collection.listSearchIndexes().toArray();
         const searchIndexesName = searchIndexes.map((el) => el.name);
 
-        //create search indexes named embedding if it doesn't exist
         if (
             !searchIndexesName.includes(process.env.EMBEDDING_INDEX_NAME || "embedding")
         ) {
@@ -201,11 +197,11 @@ export class MongoService {
     }
 
     /**
-     * return visionstrust_vector collection
+     * return product_vector collection
      */
-    async getVisionstrustVectorCollection(): Promise<Collection> {
+    async getProductVectorCollection(): Promise<Collection> {
         const config = await this.getDatabase("source");
-        return config.collection("visionstrust_vector");
+        return config.collection("product_vector");
     }
 
     /**

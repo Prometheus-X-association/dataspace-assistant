@@ -13,7 +13,7 @@ import {
   offerSearch,
   prepareQuery, prepareSynthesisQuery,
   shouldContinue,
-  visionstrustProductSheet,
+  productSheet,
   webSearch,
 } from "./graph.loaders";
 
@@ -35,7 +35,7 @@ export const reportAgentWorkflow = async () => {
     .addNode("WebSearch", webSearch)
     .addNode("LLM_interpret_search", interpretSearch)
     .addNode("Knowledge", knowledge)
-    .addNode("ProductSheet", visionstrustProductSheet)
+    .addNode("ProductSheet", productSheet)
     .addNode("LLM_generate_use_case", generateUseCase)
     .addNode("BBSearch", buildingBlocks)
     .addNode("LLM_chatbot_search", chatbotSearch)

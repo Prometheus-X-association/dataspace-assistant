@@ -13,14 +13,11 @@ const URLS_TO_SKIP = [
   "stylesheets",
 ];
 
-// Override the stream method with Logger
 const stream = {
   write: (message: string) => Logger.morganLog(message),
 };
 
-// Function to determine if logging is skipped
 const skip = (req: Request) => {
-  // Skip navigation
   for (const url of URLS_TO_SKIP) {
     if (req.originalUrl.startsWith("/" + url)) return true;
   }

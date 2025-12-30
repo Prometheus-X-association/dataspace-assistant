@@ -8,12 +8,11 @@ import { ModelSingletons } from "../singletons/model.singletons";
 import {
   chunkMessagesTool,
   knowledgeTool,
-  offersSearchAgentTool,
   searchBlueprintsTool,
   searchBuildingBlockTool,
   synthesisOffersSearchTool,
   TOOLS,
-  VisionstrustTool,
+  productTool,
   webSearchTool,
 } from "./tools.loaders";
 import { GraphState } from "./configuration.loaders";
@@ -60,7 +59,6 @@ export async function callModel(state: typeof GraphState.State) {
       messages: state.messages,
     });
 
-    // Invoke the model that has the tools bound to it
     const result = await modelWithTools.invoke(formattedPrompt);
 
     const id = randomUUID();
@@ -282,14 +280,14 @@ export async function knowledge(state: typeof GraphState.State) {
 
 /**
  * Report agent workflow
- * use visionstrust_vector
+ * use product_vector
  * @description use
  * @param state
  */
-export async function visionstrustProductSheet(state: typeof GraphState.State) {
+export async function productSheet(state: typeof GraphState.State) {
   try {
-    Logger.info({ message: "5 - 💡 Executing visionstrust product sheet" });
-    const productSheet = await VisionstrustTool.invoke("");
+    Logger.info({ message: "5 - 💡 Executing product sheet" });
+    const productSheet = await productTool.invoke("");
     Logger.log({
       message: `⤷ Product Sheet retrieved: ${JSON.stringify(productSheet.map((element: any) => element.pageContent))}`,
     });
@@ -398,73 +396,9 @@ export async function chatbotSearch(state: typeof GraphState.State) {
  * @description use all state to create a context and perform the systemPrompt and userPrompt to the LLM and generate a complete report
  * @param state
  */
-// export async function generateReport(state: typeof GraphState.State) {
-//   try {
-//     Logger.info({ message: "9 - 📝 Executing generateReport" });
-//
-//     const model = new ChatMistralAI({
-//       model: "mistral-large-latest",
-//       temperature: 0.7,
-//       maxTokens: 16000,
-//       streaming: true,
-//       apiKey: process.env.MISTRAL_API_KEY,
-//     });
-//
-//
-//     const contextTexts = `userMessage: ${state.userMessage},
-//             query: ${state.query},
-//             interpretation: ${state.interpretation},
-//             useCase: ${state.useCase},
-//             visionstrustProductSheet: ${state.productSheet},
-//             knowledge: ${state.knowledge},
-//             buildingBlocks: ${state.buildingBlocks},
-//             chatbotResults: ${state.chatbotResults}`;
-//
-//     const prompt = [
-//       new SystemMessage(await generateReportPrompt(state.system)),
-//       new HumanMessage(userPrompt(contextTexts, state.userMessage, state.user)),
-//     ];
-//
-//     Logger.log({message : JSON.stringify(prompt, null, 2)});
-//
-//     const report = await model.invoke(prompt);
-//     const reportId = randomUUID();
-//
-//     const newMessage = {
-//       type: "ai",
-//       content: report?.content ?? report,
-//       kwargs: { reportId },
-//     };
-//
-//     return {
-//       ...state,
-//       messages: [...state.messages, newMessage],
-//       reportId,
-//       report: report?.content ?? report,
-//     };
-//   } catch (error) {
-//     Logger.error({ message: (error as unknown as any).message });
-//     return {
-//       ...state,
-//       messages: "error",
-//       reportId: "error",
-//       report: "error",
-//       error,
-//     };
-//   }
-// }
 export async function generateReport(state: typeof GraphState.State) {
   try {
-    Logger.info({ message: "9 - 📝 Executing generateReport with Mistral Large" });
-
-    // MISTRAL LARGE : 128K tokens input + plus de tokens output
-    // const model = new ChatMistralAI({
-    //   model: "ministral-8b-latest", // 128K au lieu de 32K
-    //   temperature: 0.7,
-    //   maxTokens: 16000,
-    //   streaming: true,
-    //   apiKey: process.env.MISTRAL_API_KEY,
-    // });
+    Logger.info({ message: "9 - 📝 Executing generateReport" });
 
     const model = ModelSingletons.get().model;
 
@@ -479,8 +413,8 @@ export async function generateReport(state: typeof GraphState.State) {
             --- END interpretation
             useCase: ${state.useCase},
             --- END useCase
-            visionstrustProductSheet: ${state.productSheet},
-            --- END visionstrustProductSheet
+            productSheet: ${state.productSheet},
+            --- END productSheet
             knowledge: ${state.knowledge},
             --- END knowledge
             buildingBlocks: ${state.buildingBlocks},
@@ -488,7 +422,6 @@ export async function generateReport(state: typeof GraphState.State) {
             chatbotResults: ${state.chatbotResults}
             --- END chatbotResults`;
 
-    // Compter les tokens d'input
     const encoding = await encodingForModel("gpt-4");
     const inputTokens = encoding.encode(contextTexts).length;
 
@@ -512,7 +445,6 @@ export async function generateReport(state: typeof GraphState.State) {
       new HumanMessage(contextTexts),
     ];
 
-    // Streaming pour détecter les coupures
     let fullReport = "";
     let lastChunkTime = Date.now();
     let chunkCount = 0;
@@ -529,7 +461,6 @@ export async function generateReport(state: typeof GraphState.State) {
       chunkCount++;
       lastChunkTime = Date.now();
 
-      // Log pour débugger les coupures
       if (chunkCount % 50 === 0) {
         Logger.debug({
           message: `Chunk ${chunkCount}: ${fullReport.length} chars generated`
@@ -544,7 +475,6 @@ export async function generateReport(state: typeof GraphState.State) {
       message: `✅ Report complete: ${chunkCount} chunks, ${outputTokens} output tokens in ${duration}ms`
     });
 
-    // Vérifier si la réponse semble incomplète
     const seemsIncomplete =
         !fullReport.endsWith('.') &&
         !fullReport.endsWith('!') &&

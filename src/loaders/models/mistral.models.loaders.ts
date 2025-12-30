@@ -71,7 +71,6 @@ export class MistralModelsLoaders extends ModelLoaders {
         try {
             if (!this.memory) throw Error("memory not set up.");
 
-            //use chain with model and memory
             const chain = new ConversationChain({
                 llm: this.model,
                 memory: this.memory,

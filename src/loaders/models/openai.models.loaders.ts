@@ -23,7 +23,7 @@ export class OpenaiModelsLoaders extends ModelLoaders {
      */
     constructor() {
         const model = new ChatOpenAI({
-            model: process.env.MODEL, // Ex: "gpt-4o-mini"
+            model: process.env.MODEL,
             temperature: parseInt(process.env.TEMPERATURE ?? "0.2"),
             openAIApiKey: process.env.OPENAI_API_KEY,
         });
@@ -87,13 +87,11 @@ export class OpenaiModelsLoaders extends ModelLoaders {
         try {
             if (!this.memory) throw Error("memory not set up.");
 
-            //use chain with model and memory
             const chain = new ConversationChain({
                 llm: this.model,
                 memory: this.memory,
             });
 
-            //response
             const response = await chain.call({ input: message });
 
             Logger.info({ message: `💬 Message Answered using memory.` });
@@ -120,10 +118,8 @@ export class OpenaiModelsLoaders extends ModelLoaders {
         threadId?: string,
     ): Promise<string> {
         try {
-            //get tops docs results from retriever
             const contextTexts = await this.store.getRetrieverResult(message);
 
-            //memory
             if (threadId) {
                 const chatHistory = new MongoDBChatMessageHistory({
                     collection: await getChatHistoryCollection(),
@@ -142,7 +138,6 @@ export class OpenaiModelsLoaders extends ModelLoaders {
                 );
             }
 
-            //give system prompt + human message with context and message to LLM
             return await this.invoke([
                 new SystemMessage(systemPrompt(system)),
                 new HumanMessage(userPrompt(contextTexts, message, user)),

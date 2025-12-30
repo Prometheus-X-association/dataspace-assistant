@@ -151,7 +151,6 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
             },
           }),
         );
-        // await collection.bulkWrite(bulkOps);
 
         updateDocProgressBar.update();
       }
@@ -178,22 +177,17 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
         case "application/pdf": {
           Logger.info({ message: "📄 Preparing PDF file" });
 
-          //Get PDf information + metadata + text
           const pdfResult = await pdf(file.data);
 
-          //Get pdf to markdown
           const markdown = await pdf2md(file.data);
 
-          //init langchain splitter
           const splitter = new RecursiveCharacterTextSplitter({
             chunkSize: 2500,
             chunkOverlap: 500,
           });
 
-          //chunks
           const documents = await splitter.createDocuments([String(markdown)]);
 
-          //add file info to each chunks
           for (const document of documents) {
             const doc = {
               ...document,
@@ -203,7 +197,6 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
 
             const text = buildSummary(doc, summary);
 
-            // delete doublon in metadata
             this.chunks.push({
               _id: new ObjectId(),
               pageContent: text,
@@ -215,7 +208,6 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
             });
           }
 
-          //return chunks length
           return this.chunks.length;
         }
         default: {
@@ -250,7 +242,6 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
       for (let i = 0; i < this.chunks.length; i += 10) {
         const batch = this.chunks.slice(i, i + 10);
 
-        //embed all the chunk
         let vectors = [];
         try {
           vectors = await this.embeddings.embedDocuments(
@@ -295,10 +286,8 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
     collection?: Collection<Document>,
   ): Promise<object[] | string[]> {
     try {
-      //get embedding
       const embeddings = EmbeddingSingletons.get();
 
-      //use MongoDBAtlasVectorSearch
       const vectorStore = new MongoDBAtlasVectorSearch(
         embeddings.getEmbeddingsInterface(),
         {
@@ -309,16 +298,12 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
         },
       );
 
-      //use retriever with 5 top document
       const retriever = vectorStore.asRetriever({ k: 5 });
 
       this.topDocs = await retriever.invoke(message);
 
-      //return if empty
       if (this.topDocs.length === 0) return [];
 
-      //return topdocs pageContent for LLM
-      //TODO try stringified
       return this.topDocs.map(
         (doc: { pageContent: string }) => doc.pageContent,
       );
@@ -429,7 +414,6 @@ export class MongoatlasStoresLoaders extends StoreLoaders {
         },
       );
 
-      //use retriever with 5 top document
       const retriever = vectorStore.asRetriever({ k: 5 });
 
       return await retriever.invoke(reportId);
