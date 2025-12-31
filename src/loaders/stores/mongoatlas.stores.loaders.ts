@@ -1,0 +1,439 @@
+import { ProgressBarHelpers } from "../../helpers/progress-bar.helpers";
+import { MongoDBAtlasVectorSearch } from "@langchain/mongodb";
+import { Collection, Document, ObjectId } from "mongodb";
+import { StoreLoaders } from "../store.loaders";
+import { EmbeddingSingletons } from "../../singletons/embedding.singletons";
+import { buildSummary } from "../../helpers/summary.helpers";
+import { LoggersLibs as Logger } from "../../libs/loggers/loggers.libs";
+import fileUpload from "express-fileupload";
+import pdf from "pdf-parse";
+import pdf2md from "@opendocsg/pdf2md";
+import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
+import {getReportCollection, mongoConnections} from "../connections/mongodb.connections.loaders";
+import { Document as langChainDocument } from "@langchain/core/documents";
+import {MongoService} from "../../services/mongo.services";
+
+type ChunkType = {
+  _id: string;
+  pageContent: string;
+  metadata: object;
+  numpages: number;
+  fileInfo: object;
+  fileName: string;
+};
+
+/**
+ * Mongo Atlas Stores Loaders Class
+ * @extends StoreLoaders
+ * @method prepare
+ * @method store
+ * @method getRetrieverResult
+ * @method getSimilaritySearch
+ * @description This class is used to load the Mongo Atlas stores
+ */
+export class MongoatlasStoresLoaders extends StoreLoaders {
+  /**
+   * Constructor
+   * @description This constructor is used to initialize the Mongo Atlas stores
+   * @param collection
+   */
+  constructor(collection: Collection<Document>) {
+    super(collection);
+    this.embeddings = EmbeddingSingletons.get();
+  }
+
+  /**
+   * Prepare the data
+   * @description This method is used to prepare the data from the COLLECTION
+   * @return {Promise<number>}
+   */
+  public async prepare(preparePayload: {
+    sourceConnection?: string,
+    sourceCollection?: string,
+    summary?: string,
+  }): Promise<number> {
+    try {
+      const { sourceConnection, sourceCollection, summary } = preparePayload;
+
+      if (!sourceConnection)
+        throw Error("sourceConnection not provided");
+
+
+      if (!sourceCollection)
+        throw Error("sourceCollection not provided");
+
+      const collection = await new MongoService().getCollection(
+          sourceConnection,
+          sourceCollection
+      );
+
+      const rawDocs = await collection?.find().toArray();
+
+      if(!rawDocs) throw Error("No document found in collection");
+
+      for (let i = 0; i < rawDocs.length; i++) {
+        const doc = rawDocs[i];
+        const text = buildSummary(doc, summary);
+
+        this.docs.push({
+          _id: doc._id,
+          pageContent: text,
+          metadata: {
+            ...doc,
+          },
+        });
+      }
+
+      return rawDocs.length;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * Store the data
+   * @description This method is used to store the data
+   */
+  public async store(storePayload: {
+    destConnection?: string,
+    destCollection?: string,
+  }): Promise<void> {
+    try {
+
+      const { destConnection, destCollection, } = storePayload;
+
+      if (!destConnection)
+        throw Error("destConnection not provided");
+      if (!destCollection)
+        throw Error("destCollection not provided");
+
+      const collection = await new MongoService().getCollection(
+          destConnection,
+          destCollection
+      );
+
+      const totalBatches = Math.ceil(this.docs.length / 100);
+
+      Logger.debug({
+        message: `▶️ Import starting in collection ${collection.collectionName}...`,
+      });
+
+      const updateDocProgressBar = new ProgressBarHelpers(
+        "Update MongoAtlas Embedding",
+        totalBatches,
+      );
+
+      for (let i = 0; i < this.docs.length; i += 100) {
+        const batch = this.docs.slice(i, i + 100);
+
+        const vectors = await this.embeddings.embedDocuments(
+          batch.map((doc: { pageContent: string }) => doc.pageContent),
+        );
+
+        const bulkOps = batch.map(
+          (
+            doc: {
+              _id: string;
+              pageContent: string;
+              metadata: object;
+            },
+            idx: string | number,
+          ) => ({
+            updateOne: {
+              filter: { _id: doc._id },
+              update: {
+                $set: {
+                  embedding: vectors[idx],
+                  pageContent: doc.pageContent,
+                },
+              },
+              upsert: true,
+            },
+          }),
+        );
+
+        updateDocProgressBar.update();
+      }
+
+      updateDocProgressBar.stop();
+      Logger.info({ message: "✅ Import finished !" });
+    } catch (error) {
+      Logger.error({ message: "⛔ Import failed" });
+      throw error;
+    }
+  }
+
+  /**
+   * Prepare a file
+   * @description This method is used to process a file
+   */
+  public async prepareFile(
+    file: fileUpload.UploadedFile,
+    metadata?: object | string,
+    summary?: string,
+  ) {
+    try {
+      switch (file.mimetype) {
+        case "application/pdf": {
+          Logger.info({ message: "📄 Preparing PDF file" });
+
+          const pdfResult = await pdf(file.data);
+
+          const markdown = await pdf2md(file.data);
+
+          const splitter = new RecursiveCharacterTextSplitter({
+            chunkSize: 2500,
+            chunkOverlap: 500,
+          });
+
+          const documents = await splitter.createDocuments([String(markdown)]);
+
+          for (const document of documents) {
+            const doc = {
+              ...document,
+              fileName: file.name,
+              ...(metadata ? JSON.parse(metadata as string) : {}),
+            };
+
+            const text = buildSummary(doc, summary);
+
+            this.chunks.push({
+              _id: new ObjectId(),
+              pageContent: text,
+              fileInfo: pdfResult.info,
+              fileName: file.name,
+              metadata: {
+                ...doc,
+              },
+            });
+          }
+
+          return this.chunks.length;
+        }
+        default: {
+          throw Error("mimeType not supported");
+        }
+      }
+    } catch (error) {
+      Logger.error({ message: "⛔ file preparing failed" });
+      throw error;
+    }
+  }
+
+  /**
+   * Store an embedded file
+   * @description This method is used to process a file
+   */
+  public async storeFile(name: string) {
+    try {
+      if (this.chunks.length === 0) throw Error("No file chunked");
+
+      const totalBatches = Math.ceil(this.chunks.length / 10);
+
+      Logger.debug({
+        message: `▶️ Import starting in collection ${this.collection.collectionName}...`,
+      });
+
+      const updateDocProgressBar = new ProgressBarHelpers(
+        "Update MongoAtlas File Embedding",
+        totalBatches,
+      );
+
+      for (let i = 0; i < this.chunks.length; i += 10) {
+        const batch = this.chunks.slice(i, i + 10);
+
+        let vectors = [];
+        try {
+          vectors = await this.embeddings.embedDocuments(
+            batch.map((doc: { pageContent: string }) => doc.pageContent),
+          );
+        } catch (err) {
+          Logger.error({ message: err as unknown as string });
+        }
+
+        const bulkOps = batch.map((doc: ChunkType, idx: string | number) => ({
+          updateOne: {
+            filter: { _id: doc._id },
+            update: {
+              $set: { embedding: vectors[idx], ...doc },
+            },
+            upsert: true,
+          },
+        }));
+        await this.collection.bulkWrite(bulkOps);
+
+        updateDocProgressBar.update();
+      }
+
+      updateDocProgressBar.stop();
+      this.chunks = [];
+      Logger.info({ message: "✅ Import finished !" });
+    } catch (error) {
+      Logger.error({ message: "⛔ Import failed" });
+      throw error;
+    }
+  }
+
+  /**
+   * Get the retriever result
+   * @description This method is used to get the retriever result
+   * @param message
+   * @param collection
+   * @return {Promise<any>}
+   */
+  public async getRetrieverResult(
+    message: string,
+    collection?: Collection<Document>,
+  ): Promise<object[] | string[]> {
+    try {
+      const embeddings = EmbeddingSingletons.get();
+
+      const vectorStore = new MongoDBAtlasVectorSearch(
+        embeddings.getEmbeddingsInterface(),
+        {
+          collection: collection || this.collection,
+          indexName: process.env.EMBEDDING_INDEX_NAME || "embedding",
+          textKey: "pageContent",
+          embeddingKey: "embedding",
+        },
+      );
+
+      const retriever = vectorStore.asRetriever({ k: 5 });
+
+      this.topDocs = await retriever.invoke(message);
+
+      if (this.topDocs.length === 0) return [];
+
+      return this.topDocs.map(
+        (doc: { pageContent: string }) => doc.pageContent,
+      );
+    } catch (error) {
+      Logger.error({ message: "⛔ Retrieving failed" });
+      throw error;
+    }
+  }
+
+  /**
+   * Get the similarity search
+   * @description This method is used to get the similarity search
+   * @param message
+   * @return {Promise<any>}
+   */
+  public async getSimilaritySearch(
+    message: string,
+  ): Promise<object[] | string[]> {
+    try {
+      Logger.log({
+        message: "Connecting to MongoDB Atlas Vector Search...",
+      });
+
+      const embeddings = EmbeddingSingletons.get();
+
+      const vectorStore = new MongoDBAtlasVectorSearch(
+        embeddings.getEmbeddingsInterface(),
+        {
+          collection: this.collection,
+          indexName: "embedding",
+          textKey: "pageContent",
+          embeddingKey: "embedding",
+        },
+      );
+
+      const k = 20;
+
+      this.topDocs = await vectorStore.similaritySearch(message, k);
+
+      return this.topDocs.map((doc: { metadata: unknown }) =>
+        buildSummary(doc.metadata as unknown as object),
+      );
+    } catch (error) {
+      Logger.error({ message: "⛔ Retrieving failed" });
+      throw error;
+    }
+  }
+
+  /**
+   * Store a chunked report
+   * @description This method is used to process a file
+   */
+  public async storeReport(
+    reportId: string,
+    chunks: string[],
+    threadId: string,
+  ) {
+    try {
+      const embeddings = EmbeddingSingletons.get();
+
+      const collection = await getReportCollection();
+
+      const vectorStore = new MongoDBAtlasVectorSearch(
+        embeddings.getEmbeddingsInterface(),
+        {
+          collection,
+          indexName: "report_vector",
+          textKey: "pageContent",
+          embeddingKey: "embedding",
+        },
+      );
+
+      const docs = chunks.map(
+        (c, i) =>
+          new langChainDocument({
+            pageContent: c,
+            metadata: { reportId, chunk: i, threadId: threadId },
+          }),
+      );
+
+      await vectorStore.addDocuments(docs);
+      Logger.info({
+        message: `✅ ${chunks.length} chunks stored fo report: ${reportId}`,
+      });
+    } catch (error) {
+      Logger.error({ message: "⛔ Import failed" });
+      throw error;
+    }
+  }
+
+  /**
+   * ask report
+   * @description This method is used to process a file
+   */
+  public async askReport(reportId: string) {
+    try {
+      const embeddings = EmbeddingSingletons.get();
+
+      const collection = await getReportCollection();
+
+      const vectorStore = new MongoDBAtlasVectorSearch(
+        embeddings.getEmbeddingsInterface(),
+        {
+          collection,
+          indexName: "report_vector",
+          textKey: "pageContent",
+          embeddingKey: "embedding",
+        },
+      );
+
+      const retriever = vectorStore.asRetriever({ k: 5 });
+
+      return await retriever.invoke(reportId);
+    } catch (error) {
+      Logger.error({ message: "⛔ Import failed" });
+      throw error;
+    }
+  }
+
+  /**
+   * get all collection document
+   * @description This method is used to process a file
+   */
+  public async getCollectionDocuments(collection: Collection<Document>) {
+    try {
+      return await collection
+        .find({}, { projection: { embedding: 0 } })
+        .toArray();
+    } catch (error) {
+      throw error;
+    }
+  }
+}
